@@ -49,10 +49,15 @@ Denied or unavailable location and storage leave the clock usable with the
 current location. Coordinates are calculated on-device and are not sent to
 an app server; hosting providers still receive ordinary website requests.
 
-Solar events are calculated using a lightweight astronomical model and a
-level-horizon sunrise/sunset convention. Lunar phases and annual recurrence
-use approximate mean recurrence models. Breath and heartbeat are simulated.
-No external astronomy service or analytics is used.
+When online, the app loads Astronomy Engine 2.1.19 from jsDelivr (pinned with
+integrity verification) for solar events, lunar phases, and equinoxes. If the
+library cannot load or the app is offline, it falls back to its built-in
+solar calculation and approximate lunar and annual recurrence models.
+Astronomy Engine runs locally in the browser; coordinates are not sent to
+the CDN or an app server. The CDN receives an ordinary request for the
+library file. Sunrise and sunset use the library's standard refraction and
+apparent-Sun convention, not local weather or terrain. Breath and heartbeat
+remain simulated.
 
 ## Local preview
 

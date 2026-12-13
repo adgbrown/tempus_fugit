@@ -136,11 +136,10 @@
     </p>
 
     <p>
-      Sydney is the default. Solar events use a lightweight astronomical
-      calculation, with a level-horizon sunrise/sunset convention.
-      Lunar and annual events use mean recurrence models in this
-      self-contained version. Breath and heartbeat are simulated.
-      The astronomy library can replace the event source later.
+      Sydney is the default. When online, Astronomy Engine calculates solar,
+      lunar, and annual events. If it is unavailable or the device is offline,
+      the clock uses its built-in solar and mean-recurrence models.
+      Breath and heartbeat are simulated.
     </p>
 
     <p>
@@ -215,6 +214,10 @@
 
   const DEFAULT_LOCATION = { lat: -33.8688, lon: 151.2093, source: "Sydney" };
   const LOCATION_KEY = "rhythm-location";
+  const ASTRONOMY_URL =
+    "https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js";
+  const ASTRONOMY_INTEGRITY =
+    "sha384-LTVHvxfbG3XHla4Lu0C0s9U18B2sBOuzJIeOoVHm2t05SOOORvMbBMEVjXrGau9g";
 
   function readSavedLocation() {
     try {
@@ -255,6 +258,10 @@
     frozenAt: Date.now(),
     building: false
   };
+
+  let astronomyEngine = window.Astronomy || null;
+  let astronomyLoading = null;
+  let astronomyUnavailable = "";
 
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const mod = (x, n = 1) => ((x % n) + n) % n;
@@ -333,10 +340,79 @@
     return out;
   }
 
-  function calculate() {
-    const now = Date.now();
-    const from = Math.floor(now/DAY)*DAY - 3*DAY;
-    const end = from + 18*DAY;
+  function calculateAstronomy(engine, now, from, end) {
+    const observer = new engine.Observer(state.lat,state.lon,0);
+    const solar = [];
+
+    for (const [direction,kind,name] of [
+      [1,0,"Sunrise"],[-1,2,"Sunset"]
+    ]) {
+      let cursor = from;
+      while (cursor < end) {
+        const found = engine.SearchRiseSet(
+          engine.Body.Sun,observer,direction,new Date(cursor),
+          (end-cursor)/DAY,0
+        );
+        if (!found) break;
+        const t = found.date.getTime();
+        if (!Number.isFinite(t) || t <= cursor) {
+          throw new Error("Astronomy Engine returned an invalid solar event.");
+        }
+        if (t <= end) solar.push(event(t,kind,"solar",name,Math.round(t)));
+        cursor = t + 1000;
+      }
+    }
+
+    for (const [hourAngle,kind,name] of [
+      [0,1,"Solar noon"],[12,3,"Solar midnight"]
+    ]) {
+      let cursor = from;
+      while (cursor < end) {
+        const found = engine.SearchHourAngle(
+          engine.Body.Sun,observer,hourAngle,new Date(cursor),1
+        );
+        const t = found.time.date.getTime();
+        if (!Number.isFinite(t) || t <= cursor) {
+          throw new Error("Astronomy Engine returned an invalid solar transit.");
+        }
+        if (t <= end) solar.push(event(t,kind,"solar",name,Math.round(t)));
+        cursor = t + 1000;
+      }
+    }
+    solar.sort((a,b) => a.t-b.t);
+
+    const lunarStart = now-40*DAY;
+    const lunarEnd = now+410*DAY;
+    const lunarNames = [
+      "New moon","First quarter","Full moon","Last quarter"
+    ];
+    const lunar = [];
+    let quarter = engine.SearchMoonQuarter(new Date(lunarStart));
+    for (let count = 0; count < 100; count++) {
+      const t = quarter.time.date.getTime();
+      if (!Number.isFinite(t)) {
+        throw new Error("Astronomy Engine returned an invalid lunar event.");
+      }
+      if (t > lunarEnd) break;
+      lunar.push(event(
+        t,quarter.quarter,"lunar",lunarNames[quarter.quarter],Math.round(t)
+      ));
+      quarter = engine.NextMoonQuarter(quarter);
+      if (count === 99) throw new Error("Astronomy Engine lunar search overflowed.");
+    }
+
+    const years = [];
+    const firstYear = new Date(now-410*DAY).getUTCFullYear();
+    const lastYear = new Date(now+410*DAY).getUTCFullYear();
+    for (let year = firstYear; year <= lastYear; year++) {
+      const t = engine.Seasons(year).mar_equinox.date.getTime();
+      years.push(event(t,0,"season","Northward equinox",year));
+    }
+
+    return { solar,lunar,years };
+  }
+
+  function calculateBuiltIn(now, from, end) {
     const step = DAY/288;
     const threshold = -.833*RAD;
     const solar = [];
@@ -381,6 +457,45 @@
       ["Northward equinox"],"season"
     );
 
+    return { solar,lunar,years };
+  }
+
+  function updateStatus(now) {
+    const future = state.data.solar.filter(e => e.t > now);
+    const hasHorizon = future.some(e => e.kind === 0) &&
+                       future.some(e => e.kind === 2);
+
+    status.textContent =
+      `${state.source} · ${state.lat.toFixed(4)}°, ${state.lon.toFixed(4)}°` +
+      ` · ${state.model}` +
+      (hasHorizon ? "" : " · some horizon crossings are absent");
+  }
+
+  function calculate() {
+    const now = Date.now();
+    const from = Math.floor(now/DAY)*DAY - 3*DAY;
+    const end = from + 18*DAY;
+    let schedules;
+
+    if (astronomyEngine) {
+      try {
+        schedules = calculateAstronomy(astronomyEngine,now,from,end);
+        state.model = "Astronomy Engine";
+      } catch (e) {
+        console.warn("Astronomy Engine failed; using built-in models:",e);
+        astronomyUnavailable = "package calculation failed";
+        astronomyEngine = null;
+      }
+    }
+
+    if (!schedules) {
+      schedules = calculateBuiltIn(now,from,end);
+      state.model = astronomyUnavailable
+        ? `built-in models (${astronomyUnavailable})`
+        : "built-in models";
+    }
+
+    const { solar,lunar,years } = schedules;
     state.data = {
       built: now, solar, lunar, years,
       noons: solar.filter(e => e.kind === 1),
@@ -400,14 +515,78 @@
     state.depthKey = "";
     state.selection = null;
 
-    const future = solar.filter(e => e.t > now);
-    const hasHorizon = future.some(e => e.kind === 0) &&
-                       future.some(e => e.kind === 2);
+    updateStatus(now);
+  }
 
-    status.textContent =
-      `${state.source} · ${state.lat.toFixed(4)}°, ${state.lon.toFixed(4)}°` +
-      " · solar calculation / mean lunar model" +
-      (hasHorizon ? "" : " · some horizon crossings are absent");
+  function loadAstronomyEngine() {
+    if (astronomyEngine || astronomyLoading || astronomyUnavailable) return;
+    if (!navigator.onLine) {
+      astronomyUnavailable = "offline";
+      if (state.data) {
+        state.model = "built-in models (offline)";
+        updateStatus(Date.now());
+      }
+      return;
+    }
+
+    if (window.Astronomy) {
+      astronomyEngine = window.Astronomy;
+      rebuild(state.lat,state.lon,state.source);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(),15000);
+    astronomyLoading = fetch(ASTRONOMY_URL,{
+      mode:"cors",
+      credentials:"omit",
+      cache:"no-store",
+      integrity:ASTRONOMY_INTEGRITY,
+      signal:controller.signal
+    }).then(response => {
+      if (!response.ok) throw new Error(`Astronomy package HTTP ${response.status}`);
+      return response.blob();
+    }).then(blob => new Promise(resolve => {
+      const source = URL.createObjectURL(blob);
+      const script = document.createElement("script");
+      script.src = source;
+      script.addEventListener("load",() => {
+        URL.revokeObjectURL(source);
+        if (window.Astronomy &&
+            typeof window.Astronomy.SearchRiseSet === "function" &&
+            typeof window.Astronomy.SearchMoonQuarter === "function") {
+          astronomyEngine = window.Astronomy;
+          astronomyUnavailable = "";
+          rebuild(state.lat,state.lon,state.source);
+        } else {
+          astronomyUnavailable = "package unavailable";
+          if (state.data) {
+            state.model = "built-in models (package unavailable)";
+            updateStatus(Date.now());
+          }
+        }
+        resolve();
+      },{ once:true });
+      script.addEventListener("error",() => {
+        URL.revokeObjectURL(source);
+        astronomyUnavailable = "package unavailable";
+        if (state.data) {
+          state.model = "built-in models (package unavailable)";
+          updateStatus(Date.now());
+        }
+        resolve();
+      },{ once:true });
+      document.head.appendChild(script);
+    })).catch(() => {
+      astronomyUnavailable = "package unavailable";
+      if (state.data) {
+        state.model = "built-in models (package unavailable)";
+        updateStatus(Date.now());
+      }
+    }).finally(() => {
+      clearTimeout(timeout);
+      astronomyLoading = null;
+    });
   }
 
   // -------------------- Shared phase model --------------------
@@ -1056,7 +1235,25 @@
     }
   },60000);
 
+  window.addEventListener("online",() => {
+    if (astronomyUnavailable === "offline" ||
+        astronomyUnavailable === "package unavailable") {
+      astronomyUnavailable = "";
+      loadAstronomyEngine();
+    }
+  });
+
+  document.addEventListener("visibilitychange",() => {
+    if (!document.hidden && !astronomyEngine && navigator.onLine &&
+        (astronomyUnavailable === "offline" ||
+         astronomyUnavailable === "package unavailable")) {
+      astronomyUnavailable = "";
+      loadAstronomyEngine();
+    }
+  });
+
   rebuild(state.lat,state.lon,state.source);
+  loadAstronomyEngine();
 })();
 </script>
 
