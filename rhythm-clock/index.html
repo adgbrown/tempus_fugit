@@ -48,11 +48,16 @@
   }
 
   .motto [lang] {
-    font-family: "Noto Sans CJK JP", "Noto Sans CJK SC",
+    font-family: "Noto Sans", "Noto Sans CJK JP", "Noto Sans CJK SC",
       "Noto Sans Devanagari", "Noto Naskh Arabic", system-ui, sans-serif;
   }
 
   .motto-english { opacity: .8; }
+  .motto-attribution {
+    color: #b9b6a8;
+    font-size: 10px;
+    line-height: 1.2;
+  }
 
   details {
     margin: 17px 4px 0;
@@ -117,6 +122,7 @@
     <div id="motto" class="motto" aria-live="polite">
       <span id="motto-original"></span>
       <span id="motto-english" class="motto-english"></span>
+      <span id="motto-attribution" class="motto-attribution"></span>
     </div>
   </div>
 
@@ -185,6 +191,7 @@
   const refinementText = document.querySelector("#refinement");
   const mottoOriginal = document.querySelector("#motto-original");
   const mottoEnglish = document.querySelector("#motto-english");
+  const mottoAttribution = document.querySelector("#motto-attribution");
   const mottoSource = document.querySelector("#motto-source");
 
   async function loadMotto() {
@@ -208,16 +215,27 @@
       .filter(index => index !== previous);
     const selectedIndex = available[Math.floor(Math.random() * available.length)];
     const motto = mottos[selectedIndex];
+    const englishOriginal = motto.lang?.startsWith("en");
     mottoOriginal.textContent = motto.original;
     mottoOriginal.lang = motto.lang || "und";
     mottoOriginal.dir = motto.dir || "auto";
     mottoEnglish.textContent = motto.english;
     mottoEnglish.lang = "en";
     mottoEnglish.dir = "ltr";
-    mottoSource.textContent = `Motto source: ${motto.source}` +
+    mottoEnglish.hidden = englishOriginal;
+    mottoAttribution.textContent = motto.attribution
+      ? `— ${motto.attribution}`
+      : "";
+    mottoAttribution.hidden = !motto.attribution;
+    mottoSource.textContent =
+      `${motto.attribution ? `Attribution: ${motto.attribution}. ` : ""}` +
+      `Source: ${motto.source}` +
       (motto.note ? ` ${motto.note}` : "");
     document.querySelector("#motto").title =
-      `${motto.original} — ${motto.english}. Source: ${motto.source}` +
+      `${englishOriginal
+        ? motto.original
+        : `${motto.original} — ${motto.english}`}. Source: ${motto.source}` +
+      (motto.attribution ? ` Attribution: ${motto.attribution}.` : "") +
       (motto.note ? ` ${motto.note}` : "");
     try {
       localStorage.setItem(storageKey, String(selectedIndex));

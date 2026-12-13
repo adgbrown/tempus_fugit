@@ -2,6 +2,7 @@
   {
     "title": "Ripeness is all",
     "approved": true,
+    "attribution": "William Shakespeare",
     "original": "Ripeness is all.",
     "lang": "en",
     "english": "Ripeness is all.",
@@ -10,6 +11,7 @@
   {
     "title": "What’s past is prologue",
     "approved": true,
+    "attribution": "William Shakespeare",
     "original": "What’s past is prologue.",
     "lang": "en",
     "english": "What’s past is prologue.",
@@ -18,6 +20,7 @@
   {
     "title": "River flow",
     "approved": true,
+    "attribution": "Kamo no Chōmei",
     "original": "ゆく河の流れは絶えずして、しかももとの水にあらず",
     "lang": "ja",
     "reading": "Yuku kawa no nagare wa taezu shite, shikamo moto no mizu ni arazu.",
@@ -36,6 +39,7 @@
   {
     "title": "Time, devourer",
     "approved": true,
+    "attribution": "Ovid",
     "original": "Tempus edax rerum.",
     "lang": "la",
     "english": "Time, devourer of all things.",
@@ -44,6 +48,7 @@
   {
     "title": "Change and continuance",
     "approved": true,
+    "attribution": "Ovid",
     "original": "Omnia mutantur, nihil interit.",
     "lang": "la",
     "english": "Everything changes; nothing perishes.",
@@ -96,6 +101,7 @@
   {
     "title": "Every day is good",
     "approved": true,
+    "attribution": "Yunmen Wenyan (attributed)",
     "original": "日日是好日",
     "lang": "ja",
     "reading": "Nichi nichi kore kōjitsu.",
@@ -105,6 +111,7 @@
   {
     "title": "The Bird of Time",
     "approved": true,
+    "attribution": "Edward FitzGerald (adaptation)",
     "original": "The Bird of Time has but a little way\nTo flutter—and the Bird is on the Wing.",
     "lang": "en",
     "english": "The Bird of Time has but a little way\nTo flutter—and the Bird is on the Wing.",
@@ -114,6 +121,7 @@
   {
     "title": "The white horse through a crack",
     "approved": true,
+    "attribution": "Zhuangzi",
     "original": "人生天地之間，若白駒之過隙，忽然而已",
     "lang": "zh-Hant",
     "reading": "Rén shēng tiān dì zhī jiān, ruò bái jū zhī guò xì, hū rán ér yǐ.",
@@ -123,6 +131,7 @@
   {
     "title": "Time as a playing child",
     "approved": true,
+    "attribution": "Heraclitus",
     "original": "αἰὼν παῖς ἐστι παίζων, πεσσεύων· παιδὸς ἡ βασιληίη",
     "lang": "grc",
     "reading": "Aiōn pais esti paizōn, pesseuōn; paidos hē basilēiē.",
@@ -133,6 +142,7 @@
   {
     "title": "Sit by the stream",
     "approved": true,
+    "attribution": "Hafez (attributed)",
     "original": "بنشین بر لب جوی و گذر عمر ببین",
     "lang": "fa",
     "dir": "rtl",
@@ -170,6 +180,7 @@
   {
     "title": "Time as the moving image",
     "approved": true,
+    "attribution": "Heraclitus",
     "original": "κινητόν τινα αἰῶνος εἰκόνα",
     "lang": "grc",
     "reading": "kinēton tina aiōnos eikona; excerpt/condensed phrase from the passage.",
@@ -180,6 +191,7 @@
   {
     "title": "Summer grasses",
     "approved": true,
+    "attribution": "Matsuo Bashō",
     "original": "夏草や兵どもが夢の跡",
     "lang": "ja",
     "reading": "Natsukusa ya / tsuwamono-domo ga / yume no ato.",
@@ -189,6 +201,7 @@
   {
     "title": "Time alone is ours",
     "approved": true,
+    "attribution": "Seneca",
     "original": "Omnia, Lucili, aliena sunt, tempus tantum nostrum est.",
     "lang": "la",
     "english": "Everything, Lucilius, is alien to us; time alone is ours.",
@@ -197,6 +210,7 @@
   {
     "title": "We are the ones who go",
     "approved": true,
+    "attribution": "Pierre de Ronsard",
     "original": "« Le temps s’en va, le temps s’en va, ma dame;\nLas! le temps, non, mais nous nous en allons. »",
     "lang": "fr",
     "english": "Time goes, time goes, my lady; alas, it is not time that goes, but we who go.",
@@ -205,6 +219,7 @@
   {
     "title": "If only youth returned",
     "approved": true,
+    "attribution": "Abū al-ʿAtāhiya",
     "original": "ألا ليت الشباب يعود يوماً فأخبره بما فعل المشيب",
     "lang": "ar",
     "dir": "rtl",
@@ -216,6 +231,7 @@
   {
     "title": "Beauty renewed each moment",
     "approved": true,
+    "attribution": "Kālidāsa",
     "original": "क्षणे क्षणे यन्नवतामुपैति तदेव रूपं रमणीयतायाः",
     "lang": "sa",
     "reading": "Kṣaṇe kṣaṇe yan navatām upaiti tad eva rūpaṃ ramaṇīyatāyāḥ.",
@@ -233,6 +249,7 @@
   {
     "title": "The river of passing events",
     "approved": true,
+    "attribution": "Marcus Aurelius",
     "original": "ὁ χρόνος ποταμὸς τῶν γιγνομένων καὶ ῥοὴ βίαιος",
     "lang": "grc",
     "reading": "Ho chronos potamos tōn gignomenōn kai rhoē biaios.",
@@ -262,6 +279,7 @@
   {
     "title": "We grow old in silent years",
     "approved": true,
+    "attribution": "Ovid",
     "original": "Tempora labuntur, tacitisque senescimus annis.",
     "lang": "la",
     "english": "Time slips away, and we grow old through silent years.",
@@ -270,6 +288,7 @@
   {
     "title": "A day cannot have morning twice",
     "approved": true,
+    "attribution": "Tao Yuanming (Tao Qian)",
     "original": "盛年不重來，一日難再晨",
     "lang": "zh-Hans",
     "reading": "Shèngnián bù chóng lái, yī rì nán zài chén.",
@@ -288,6 +307,7 @@
   {
     "title": "Act at the right time and place",
     "approved": true,
+    "attribution": "Tiruvalluvar (traditional attribution)",
     "original": "ஞாலம் கருதினும் கைகூடும் காலம் கருதி இடத்தாற் செயின்",
     "lang": "ta",
     "reading": "Ñālam karut-inum kaikūṭum kālam karuti iṭattāṟ ceyin.",
@@ -298,6 +318,7 @@
   {
     "title": "In spring, the dawn",
     "approved": true,
+    "attribution": "Sei Shōnagon",
     "original": "春はあけぼの",
     "lang": "ja",
     "reading": "Haru wa akebono.",
@@ -307,6 +328,7 @@
   {
     "title": "Persimmon and temple bell",
     "approved": true,
+    "attribution": "Masaoka Shiki",
     "original": "柿くへば鐘が鳴るなり法隆寺",
     "lang": "ja",
     "reading": "Kaki kueba kane ga naru nari Hōryūji.",
@@ -316,6 +338,7 @@
   {
     "title": "Time is the substance I am made of",
     "approved": true,
+    "attribution": "Jorge Luis Borges",
     "original": "El tiempo es la sustancia de que estoy hecho. El tiempo es un río que me arrebata, pero yo soy el río.",
     "lang": "es",
     "english": "Time is the substance I am made of. Time is a river that carries me away, but I am the river.",
@@ -324,6 +347,7 @@
   {
     "title": "Forever is composed of Nows",
     "approved": true,
+    "attribution": "Emily Dickinson",
     "original": "Forever—is composed of Nows—",
     "lang": "en",
     "english": "Forever is composed of nows.",
@@ -332,6 +356,7 @@
   {
     "title": "Eternity in an hour",
     "approved": true,
+    "attribution": "William Blake",
     "original": "To see a World in a Grain of Sand\nAnd a Heaven in a Wild Flower\nHold Infinity in the palm of your hand\nAnd Eternity in an hour",
     "lang": "en",
     "english": "To see a World in a Grain of Sand\nAnd a Heaven in a Wild Flower\nHold Infinity in the palm of your hand\nAnd Eternity in an hour",
@@ -340,6 +365,7 @@
   {
     "title": "Different waters flow",
     "approved": true,
+    "attribution": "Heraclitus",
     "original": "ποταμοῖσι τοῖσιν αὐτοῖσιν ἐμβαίνουσιν ἕτερα καὶ ἕτερα ὕδατα ἐπιρρεῖ",
     "lang": "grc",
     "reading": "Potamoisi toisin autoisin embainousin hetera kai hetera hydata epirrei.",
@@ -359,6 +385,7 @@
   {
     "title": "Time plays; life passes",
     "approved": true,
+    "attribution": "Ādi Śaṅkara (attributed)",
     "original": "कालः क्रीडति गच्छत्यायुः",
     "lang": "sa",
     "reading": "Kālaḥ krīḍati gacchaty āyuḥ.",
@@ -368,6 +395,7 @@
   {
     "title": "The path is made by walking",
     "approved": true,
+    "attribution": "Antonio Machado",
     "original": "Caminante, no hay camino, se hace camino al andar.",
     "lang": "es",
     "english": "Traveler, there is no path; the path is made by walking.",
@@ -376,6 +404,7 @@
   {
     "title": "The old pond",
     "approved": true,
+    "attribution": "Matsuo Bashō",
     "original": "古池や蛙飛び込む水の音",
     "lang": "ja",
     "reading": "Furuike ya / kawazu tobikomu / mizu no oto.",
@@ -385,6 +414,7 @@
   {
     "title": "Life is short, art is long",
     "approved": true,
+    "attribution": "Hippocrates",
     "original": "Ὁ βίος βραχύς, ἡ δὲ τέχνη μακρή",
     "lang": "grc",
     "reading": "Ho bios brachys, hē de technē makrē.",
@@ -395,6 +425,7 @@
   {
     "title": "Man, a dream of a shadow",
     "approved": true,
+    "attribution": "Pindar",
     "original": "ἐπάμεροι· τί δέ τις; τί δ' οὔ τις; σκιᾶς ὄναρ ἄνθρωπος",
     "lang": "grc",
     "reading": "Epamerioi; ti de tis? ti d’ ou tis? skias onar anthrōpos.",
@@ -405,6 +436,7 @@
   {
     "title": "Flowers and human generations",
     "approved": true,
+    "attribution": "Liu Xiyi",
     "original": "年年歲歲花相似，歲歲年年人不同",
     "lang": "zh-Hant",
     "reading": "Nián nián suì suì huā xiāng sì, suì suì nián nián rén bù tóng.",
@@ -415,6 +447,7 @@
   {
     "title": "Stay, you are so beautiful",
     "approved": true,
+    "attribution": "Johann Wolfgang von Goethe",
     "original": "Verweile doch! du bist so schön!",
     "lang": "de",
     "english": "Stay a while—you are so beautiful!",
@@ -424,6 +457,7 @@
   {
     "title": "When April with its showers",
     "approved": true,
+    "attribution": "Geoffrey Chaucer",
     "original": "Whan that Aprill with his shoures soote\nThe droghte of March hath perced to the roote",
     "lang": "enm",
     "english": "When April with its sweet showers has pierced March’s drought to the root.",
@@ -433,6 +467,7 @@
   {
     "title": "Time passes, time comes",
     "approved": true,
+    "attribution": "Mihai Eminescu",
     "original": "Vreme trece, vreme vine,\nToate-s vechi și nouă toate.",
     "lang": "ro",
     "english": "Time passes, time comes; all is old, and all is new.",
@@ -442,6 +477,7 @@
   {
     "title": "Autumn deepens",
     "approved": true,
+    "attribution": "Matsuo Bashō",
     "original": "秋深き隣は何をする人ぞ",
     "lang": "ja",
     "reading": "Aki fukaki / tonari wa nani o / suru hito zo.",

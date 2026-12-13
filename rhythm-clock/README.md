@@ -71,10 +71,12 @@ Then open http://localhost:8000/.
 
 The clock selects one of the 50 entries in `mottos.json` at page load and
 avoids the previous selection when browser storage is available. The original
-text, English rendering, source, approval status, and any available reading
-or caveat are kept in the data; source details for the selected motto appear
-under **Settings & sources**. All 50 mottos are marked approved. These English
-renderings are working translations and may vary.
+text, English rendering, source, approval status, and any available reading,
+attribution, or caveat are kept in the data; known attributions appear as a
+small byline, and full source details for the selected motto appear under
+**Settings & sources**. English-language originals display once rather than
+repeating the English rendering. All 50 mottos are marked approved. These
+English renderings are working translations and may vary.
 
 Before public release, verify the Persian wording/source identification for
 entry 16 against the chosen Hafez edition. Entry 18's “African proverb”
