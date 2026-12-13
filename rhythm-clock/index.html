@@ -293,6 +293,9 @@
 
   const D = 680, O = 89, S = 502, BAND = 32;
   const L = O - BAND, R = O + S + BAND;
+  let Sx = S, Sy = S;
+  let left = L, right = R, top = L, bottom = R;
+  let canvasScale = 1, logicalWidth = D, logicalHeight = D;
 
   const C = {
     paper: "#f0e7d4",
@@ -878,7 +881,7 @@
 
   // -------------------- Torus drawing --------------------
 
-  const xy = p => [O+p.x*S,O+(1-p.y)*S];
+  const xy = p => [O+p.x*Sx,O+(1-p.y)*Sy];
 
   function line(a,b,color,width) {
     ctx.strokeStyle = color;
@@ -891,20 +894,20 @@
 
   function background() {
     ctx.fillStyle = C.paper;
-    ctx.fillRect(0,0,D,D);
+    ctx.fillRect(0,0,logicalWidth,logicalHeight);
     ctx.fillStyle = C.collar;
-    ctx.fillRect(L,L,R-L,R-L);
+    ctx.fillRect(left,top,right-left,bottom-top);
     ctx.fillStyle = C.paper;
-    ctx.fillRect(O,O,S,S);
+    ctx.fillRect(O,O,Sx,Sy);
 
     ctx.save();
     ctx.globalAlpha = .45;
     for (const f of [.25,.5,.75]) {
-      const q = O+f*S, len = f === .5 ? 7 : 3;
-      line([q,O-len],[q,O+len],C.rule,.8);
-      line([q,O+S-len],[q,O+S+len],C.rule,.8);
-      line([O-len,q],[O+len,q],C.rule,.8);
-      line([O+S-len,q],[O+S+len,q],C.rule,.8);
+      const qx = O+f*Sx, qy = O+f*Sy, len = f === .5 ? 7 : 3;
+      line([qx,O-len],[qx,O+len],C.rule,.8);
+      line([qx,O+Sy-len],[qx,O+Sy+len],C.rule,.8);
+      line([O-len,qy],[O+len,qy],C.rule,.8);
+      line([O+Sx-len,qy],[O+Sx+len,qy],C.rule,.8);
     }
     ctx.restore();
   }
@@ -952,8 +955,8 @@
     for (let dx=-1; dx<=1; dx++) {
       for (let dy=-1; dy<=1; dy++) {
         const [x,y] = xy({ x:mod(p.x)+dx, y:mod(p.y)+dy });
-        if (x-radius >= L && x+radius <= R &&
-            y-radius >= L && y+radius <= R) draw(x,y);
+        if (x-radius >= left && x+radius <= right &&
+            y-radius >= top && y+radius <= bottom) draw(x,y);
       }
     }
   }
@@ -1064,7 +1067,7 @@
   function accent(link,e) {
     const dx = shortDelta(e.p.x-link.p.x);
     const dy = shortDelta(e.p.y-link.p.y);
-    const distance = Math.hypot(dx,dy)*S;
+    const distance = Math.hypot(dx*Sx,dy*Sy);
     const selected = state.selection &&
       state.selection.type === "event" &&
       state.selection.id === e.id;
@@ -1169,16 +1172,20 @@
     const dpr = Math.min(devicePixelRatio||1,2);
     const width = Math.max(1,Math.round(rect.width*dpr));
     const height = Math.max(1,Math.round(rect.height*dpr));
-    const scale = Math.min(rect.width,rect.height)/D;
-    const offsetX = (rect.width-D*scale)/2;
-    const offsetY = (rect.height-D*scale)/2;
+    canvasScale = Math.min(rect.width,rect.height)/D;
+    logicalWidth = rect.width/canvasScale;
+    logicalHeight = rect.height/canvasScale;
+    Sx = logicalWidth-2*O;
+    Sy = logicalHeight-2*O;
+    left = O-BAND;
+    right = O+Sx+BAND;
+    top = O-BAND;
+    bottom = O+Sy+BAND;
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;
     }
-    ctx.setTransform(
-      scale*dpr,0,0,scale*dpr,offsetX*dpr,offsetY*dpr
-    );
+    ctx.setTransform(canvasScale*dpr,0,0,canvasScale*dpr,0,0);
   }
 
   function updateSelection() {
@@ -1226,7 +1233,7 @@
 
         ctx.save();
         ctx.beginPath();
-        ctx.rect(L,L,R-L,R-L);
+        ctx.rect(left,top,right-left,bottom-top);
         ctx.clip();
 
         // Relationships are behind the clock trajectories.
@@ -1280,12 +1287,9 @@
 
   function pointPointer(e) {
     const rect = canvas.getBoundingClientRect();
-    const scale = Math.min(rect.width,rect.height)/D;
-    const offsetX = (rect.width-D*scale)/2;
-    const offsetY = (rect.height-D*scale)/2;
     state.pointer = {
-      x:(e.clientX-rect.left-offsetX)/scale,
-      y:(e.clientY-rect.top-offsetY)/scale
+      x:(e.clientX-rect.left)/canvasScale,
+      y:(e.clientY-rect.top)/canvasScale
     };
     updateSelection();
     if (motion.matches) refresh();
