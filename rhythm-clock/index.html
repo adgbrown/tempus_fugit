@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Rhythm</title>
 <style>
   * { box-sizing: border-box; }
@@ -97,6 +97,37 @@
     flex-wrap: wrap;
     gap: 5px 18px;
     margin: 12px 0;
+  }
+
+  @media (max-width: 740px), (max-height: 500px) {
+    body {
+      display: block;
+      padding:
+        max(8px, env(safe-area-inset-top))
+        max(8px, env(safe-area-inset-right))
+        max(8px, env(safe-area-inset-bottom))
+        max(8px, env(safe-area-inset-left));
+    }
+
+    main { width: 100%; }
+
+    .instrument {
+      height: calc(
+        100dvh - max(8px, env(safe-area-inset-top)) -
+        max(8px, env(safe-area-inset-bottom))
+      );
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    canvas {
+      flex: 1 1 0;
+      width: 100%;
+      height: 0;
+      min-height: 0;
+      aspect-ratio: auto;
+    }
   }
 </style>
 
@@ -1136,11 +1167,18 @@
   function resize() {
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.min(devicePixelRatio||1,2);
-    const size = Math.max(1,Math.round(rect.width*dpr));
-    if (canvas.width !== size || canvas.height !== size) {
-      canvas.width = canvas.height = size;
+    const width = Math.max(1,Math.round(rect.width*dpr));
+    const height = Math.max(1,Math.round(rect.height*dpr));
+    const scale = Math.min(rect.width,rect.height)/D;
+    const offsetX = (rect.width-D*scale)/2;
+    const offsetY = (rect.height-D*scale)/2;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
     }
-    ctx.setTransform(size/D,0,0,size/D,0,0);
+    ctx.setTransform(
+      scale*dpr,0,0,scale*dpr,offsetX*dpr,offsetY*dpr
+    );
   }
 
   function updateSelection() {
@@ -1242,9 +1280,12 @@
 
   function pointPointer(e) {
     const rect = canvas.getBoundingClientRect();
+    const scale = Math.min(rect.width,rect.height)/D;
+    const offsetX = (rect.width-D*scale)/2;
+    const offsetY = (rect.height-D*scale)/2;
     state.pointer = {
-      x:(e.clientX-rect.left)/rect.width*D,
-      y:(e.clientY-rect.top)/rect.height*D
+      x:(e.clientX-rect.left-offsetX)/scale,
+      y:(e.clientY-rect.top-offsetY)/scale
     };
     updateSelection();
     if (motion.matches) refresh();
