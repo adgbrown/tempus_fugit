@@ -1,11 +1,11 @@
-// Change VERSION whenever publishing an updated release.
-const VERSION = "v1";
+const VERSION = "__BUILD_VERSION__";
 const PREFIX = "rhythm-" + self.registration.scope + "-";
 const CACHE = PREFIX + VERSION;
 
 const FILES = [
   "./",
   "./index.html",
+  "./sw.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -54,16 +54,21 @@ self.addEventListener("fetch", event => {
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
+    try {
+      const response = await fetch(request);
+      if (response.ok) await cache.put(request, response.clone());
+      return response;
+    } catch (error) {
+      const cached = await cache.match(request);
+      if (cached) return cached;
 
-    // Versioned app shell keeps offline files consistent.
-    if (request.mode === "navigate") {
-      const shell = await cache.match(
-        new URL("./index.html", self.registration.scope).href
-      );
-      return shell || fetch(request);
+      if (request.mode === "navigate") {
+        const shell = await cache.match(
+          new URL("./index.html", self.registration.scope).href
+        );
+        if (shell) return shell;
+      }
+      throw error;
     }
-
-    const cached = await cache.match(request);
-    return cached || fetch(request);
   })());
 });

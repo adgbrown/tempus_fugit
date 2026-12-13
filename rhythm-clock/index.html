@@ -97,6 +97,10 @@
     </canvas>
   </div>
 
+  <p id="update-message" role="status" hidden>
+    A new version is available.
+    <button id="update-app">Update Rhythm</button>
+  </p>
   <div id="error" role="alert"></div>
 
   <details>
@@ -209,10 +213,38 @@
       `<span><i class="key" style="--c:${r.color}"></i>${r.name}</span>`
     ).join("");
 
+  const DEFAULT_LOCATION = { lat: -33.8688, lon: 151.2093, source: "Sydney" };
+  const LOCATION_KEY = "rhythm-location";
+
+  function readSavedLocation() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LOCATION_KEY));
+      if (saved && Number.isFinite(saved.lat) && Number.isFinite(saved.lon) &&
+          saved.lat >= -90 && saved.lat <= 90 &&
+          saved.lon >= -180 && saved.lon <= 180 &&
+          (saved.source === "Sydney" || saved.source === "Device location")) {
+        return saved;
+      }
+    } catch {}
+    return null;
+  }
+
+  function saveLocation(lat, lon, source) {
+    try {
+      localStorage.setItem(LOCATION_KEY, JSON.stringify({ lat, lon, source }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  const savedLocation = readSavedLocation();
+  const initialLocation = savedLocation || DEFAULT_LOCATION;
+
   const state = {
-    lat: -33.8688,
-    lon: 151.2093,
-    source: "Sydney",
+    lat: initialLocation.lat,
+    lon: initialLocation.lon,
+    source: initialLocation.source,
     data: null,
     nodes: null,
     hits: [],
@@ -873,7 +905,7 @@
 
   function draw() {
     frame = null;
-    if (!running) return;
+    if (!running || document.hidden) return;
 
     try {
       resize();
@@ -911,12 +943,15 @@
       console.error(e);
     }
 
-    if (running && !motion.matches) frame = requestAnimationFrame(draw);
+    if (running && !motion.matches && !document.hidden) {
+      frame = requestAnimationFrame(draw);
+    }
   }
 
   function refresh() {
     if (frame !== null) cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(draw);
+    frame = null;
+    if (running && !document.hidden) frame = requestAnimationFrame(draw);
   }
 
   function rebuild(lat,lon,source) {
@@ -929,9 +964,11 @@
       error.textContent = "";
       running = true;
       refresh();
+      return true;
     } catch (e) {
       error.textContent = "Calculation error: "+e.message;
       console.error(e);
+      return false;
     }
   }
 
@@ -956,7 +993,13 @@
   });
 
   document.querySelector("#sydney").onclick = () => {
-    rebuild(-33.8688,151.2093,"Sydney");
+    const reset = rebuild(
+      DEFAULT_LOCATION.lat, DEFAULT_LOCATION.lon, DEFAULT_LOCATION.source
+    );
+    if (reset && !saveLocation(
+        DEFAULT_LOCATION.lat, DEFAULT_LOCATION.lon, DEFAULT_LOCATION.source)) {
+      status.textContent += " · this location could not be saved on this device";
+    }
   };
 
   document.querySelector("#locate").onclick = () => {
@@ -966,11 +1009,20 @@
     }
 
     navigator.geolocation.getCurrentPosition(
-      p => rebuild(p.coords.latitude,p.coords.longitude,"Device location"),
-      () => {
-        status.textContent =
-          "Location blocked; retaining "+state.source+
-          ". Location access may require HTTPS or localhost.";
+      p => {
+        const lat = p.coords.latitude, lon = p.coords.longitude;
+        if (rebuild(lat,lon,"Device location") &&
+            !saveLocation(lat,lon,"Device location")) {
+          status.textContent += " · this location could not be saved on this device";
+        }
+      },
+      e => {
+        const reason = e.code === e.PERMISSION_DENIED
+          ? "Location permission denied"
+          : e.code === e.POSITION_UNAVAILABLE
+            ? "Device location unavailable"
+            : "Location request timed out";
+        status.textContent = reason+"; retaining "+state.source+".";
       },
       { enableHighAccuracy:true,timeout:10000,maximumAge:60000 }
     );
@@ -983,8 +1035,22 @@
     refresh();
   });
 
+  document.addEventListener("visibilitychange",() => {
+    if (document.hidden) {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+      return;
+    }
+
+    if (state.data && Date.now()-state.data.built > DAY/8) {
+      rebuild(state.lat,state.lon,state.source);
+    } else {
+      refresh();
+    }
+  });
+
   setInterval(() => {
-    if (!motion.matches && state.data &&
+    if (!document.hidden && !motion.matches && state.data &&
         Date.now()-state.data.built > DAY/8) {
       rebuild(state.lat,state.lon,state.source);
     }
@@ -1004,17 +1070,19 @@
         "./sw.js", { scope: "./", updateViaCache: "none" }
       );
 
-      let offered = false;
+      const updateMessage = document.querySelector("#update-message");
 
       function offerUpdate() {
-        if (offered || !registration.waiting ||
-            !navigator.serviceWorker.controller) return;
-
-        offered = true;
-        if (window.confirm("A new version of Rhythm is available. Update now?")) {
-          registration.waiting.postMessage({ type: "SKIP_WAITING" });
+        if (registration.waiting && navigator.serviceWorker.controller) {
+          updateMessage.hidden = false;
         }
       }
+
+      document.querySelector("#update-app").addEventListener("click",() => {
+        if (registration.waiting) {
+          registration.waiting.postMessage({ type: "SKIP_WAITING" });
+        }
+      });
 
       offerUpdate();
 
@@ -1035,7 +1103,11 @@
 
       // Check for a new release when returning to the app.
       document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) registration.update().catch(() => {});
+        if (!document.hidden) {
+          registration.update().catch(error => {
+            console.warn("Could not check for app updates:", error);
+          });
+        }
       });
     } catch (error) {
       console.warn("Offline installation unavailable:", error);
