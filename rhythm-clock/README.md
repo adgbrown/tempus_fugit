@@ -66,3 +66,26 @@ From this folder:
     python3 -m http.server 8000 --bind 127.0.0.1
 
 Then open http://localhost:8000/.
+
+## Motto library
+
+The clock selects one of the 50 entries in `mottos.json` at page load and
+avoids the previous selection when browser storage is available. The original
+text, English rendering, source, approval status, and any available reading
+or caveat are kept in the data; source details for the selected motto appear
+under **Settings & sources**. All 50 mottos are marked approved. These English
+renderings are working translations and may vary.
+
+Before public release, verify the Persian wording/source identification for
+entry 16 against the chosen Hafez edition. Entry 18's “African proverb”
+attribution is not tied to an identified language or community. Entry 20's
+Greek is an excerpt and its English wording is a conventional rendering, not
+a literal standalone sentence. Retain the uncertain-attribution caveats for
+traditional mottos 4, 7, 11, and 29; FitzGerald's adaptation note for 13;
+the ambiguity of *aiōn* in 15; translation caveats for 24, 27, 31, 33, 39,
+45, 46, 47, and 49; the wording variation for 39; and the editorial spelling
+note for 48. Entry 44's *technē* has a broader sense than modern “art.”
+
+Validate the library with:
+
+    python3 validate-mottos.py

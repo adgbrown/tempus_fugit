@@ -5,6 +5,7 @@ const CACHE = PREFIX + VERSION;
 const FILES = [
   "./",
   "./index.html",
+  "./mottos.json",
   "./sw.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",

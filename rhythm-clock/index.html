@@ -35,6 +35,25 @@
     touch-action: manipulation;
   }
 
+  .motto {
+    min-height: 42px;
+    display: grid;
+    align-content: center;
+    gap: 3px;
+    padding: 8px 4px 2px;
+    color: #e4dcc8;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .motto [lang] {
+    font-family: "Noto Sans CJK JP", "Noto Sans CJK SC",
+      "Noto Sans Devanagari", "Noto Naskh Arabic", system-ui, sans-serif;
+  }
+
+  .motto-english { opacity: .8; }
+
   details {
     margin: 17px 4px 0;
     font-size: 12px;
@@ -95,6 +114,10 @@
       phases. Alternating axes align shared rhythms. Fine connectors
       join matching phases; a dashed connector indicates refinement.">
     </canvas>
+    <div id="motto" class="motto" aria-live="polite">
+      <span id="motto-original"></span>
+      <span id="motto-english" class="motto-english"></span>
+    </div>
   </div>
 
   <p id="update-message" role="status" hidden>
@@ -106,6 +129,7 @@
   <details>
     <summary>Settings & sources</summary>
     <p id="status">Preparing local events…</p>
+    <p id="motto-source"></p>
     <button id="locate">Use my location</button>
     <button id="sydney">Sydney</button>
 
@@ -159,6 +183,53 @@
   const error = document.querySelector("#error");
   const inspect = document.querySelector("#inspect");
   const refinementText = document.querySelector("#refinement");
+  const mottoOriginal = document.querySelector("#motto-original");
+  const mottoEnglish = document.querySelector("#motto-english");
+  const mottoSource = document.querySelector("#motto-source");
+
+  async function loadMotto() {
+    const response = await fetch("./mottos.json");
+    if (!response.ok) throw new Error(`Could not load mottos (${response.status}).`);
+    const mottos = await response.json();
+    const storageKey = "rhythm-motto";
+    let previous = null;
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved !== null) {
+        const index = Number(saved);
+        if (Number.isInteger(index) && index >= 0 && index < mottos.length) {
+          previous = index;
+        }
+      }
+    } catch {}
+
+    const available = mottos
+      .map((_, index) => index)
+      .filter(index => index !== previous);
+    const selectedIndex = available[Math.floor(Math.random() * available.length)];
+    const motto = mottos[selectedIndex];
+    mottoOriginal.textContent = motto.original;
+    mottoOriginal.lang = motto.lang || "und";
+    mottoOriginal.dir = motto.dir || "auto";
+    mottoEnglish.textContent = motto.english;
+    mottoEnglish.lang = "en";
+    mottoEnglish.dir = "ltr";
+    mottoSource.textContent = `Motto source: ${motto.source}` +
+      (motto.note ? ` ${motto.note}` : "");
+    document.querySelector("#motto").title =
+      `${motto.original} — ${motto.english}. Source: ${motto.source}` +
+      (motto.note ? ` ${motto.note}` : "");
+    try {
+      localStorage.setItem(storageKey, String(selectedIndex));
+    } catch {}
+  }
+
+  loadMotto().catch(e => {
+    mottoOriginal.textContent = "The motto could not be loaded.";
+    mottoEnglish.textContent = "";
+    mottoSource.textContent = "Motto library unavailable.";
+    console.error(e);
+  });
 
   const DAY = 86400000;
   const TAU = 2 * Math.PI;
