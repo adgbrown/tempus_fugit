@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Rhythm</title>
 <style>
   * { box-sizing: border-box; }
@@ -33,6 +33,30 @@
     aspect-ratio: 1;
     background: #f0e7d4;
     touch-action: manipulation;
+  }
+
+  .motto {
+    min-height: 42px;
+    display: grid;
+    align-content: center;
+    gap: 3px;
+    padding: 8px 4px 2px;
+    color: #e4dcc8;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .motto [lang] {
+    font-family: "Noto Sans", "Noto Sans CJK JP", "Noto Sans CJK SC",
+      "Noto Sans Devanagari", "Noto Naskh Arabic", system-ui, sans-serif;
+  }
+
+  .motto-english { opacity: .8; }
+  .motto-attribution {
+    color: #b9b6a8;
+    font-size: 10px;
+    line-height: 1.2;
   }
 
   details {
@@ -74,6 +98,37 @@
     gap: 5px 18px;
     margin: 12px 0;
   }
+
+  @media (max-width: 740px), (max-height: 500px) {
+    body {
+      display: block;
+      padding:
+        max(8px, env(safe-area-inset-top))
+        max(8px, env(safe-area-inset-right))
+        max(8px, env(safe-area-inset-bottom))
+        max(8px, env(safe-area-inset-left));
+    }
+
+    main { width: 100%; }
+
+    .instrument {
+      height: calc(
+        100dvh - max(8px, env(safe-area-inset-top)) -
+        max(8px, env(safe-area-inset-bottom))
+      );
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    canvas {
+      flex: 1 1 0;
+      width: 100%;
+      height: 0;
+      min-height: 0;
+      aspect-ratio: auto;
+    }
+  }
 </style>
 
 <!-- Home-screen app configuration -->
@@ -95,13 +150,23 @@
       phases. Alternating axes align shared rhythms. Fine connectors
       join matching phases; a dashed connector indicates refinement.">
     </canvas>
+    <div id="motto" class="motto" aria-live="polite">
+      <span id="motto-original"></span>
+      <span id="motto-english" class="motto-english"></span>
+      <span id="motto-attribution" class="motto-attribution"></span>
+    </div>
   </div>
 
+  <p id="update-message" role="status" hidden>
+    A new version is available.
+    <button id="update-app">Update Rhythm</button>
+  </p>
   <div id="error" role="alert"></div>
 
   <details>
     <summary>Settings & sources</summary>
     <p id="status">Preparing local events…</p>
+    <p id="motto-source"></p>
     <button id="locate">Use my location</button>
     <button id="sydney">Sydney</button>
 
@@ -132,11 +197,10 @@
     </p>
 
     <p>
-      Sydney is the default. Solar events use a lightweight astronomical
-      calculation, with a level-horizon sunrise/sunset convention.
-      Lunar and annual events use mean recurrence models in this
-      self-contained version. Breath and heartbeat are simulated.
-      The astronomy library can replace the event source later.
+      Sydney is the default. When online, Astronomy Engine calculates solar,
+      lunar, and annual events. If it is unavailable or the device is offline,
+      the clock uses its built-in solar and mean-recurrence models.
+      Breath and heartbeat are simulated.
     </p>
 
     <p>
@@ -156,6 +220,65 @@
   const error = document.querySelector("#error");
   const inspect = document.querySelector("#inspect");
   const refinementText = document.querySelector("#refinement");
+  const mottoOriginal = document.querySelector("#motto-original");
+  const mottoEnglish = document.querySelector("#motto-english");
+  const mottoAttribution = document.querySelector("#motto-attribution");
+  const mottoSource = document.querySelector("#motto-source");
+
+  async function loadMotto() {
+    const response = await fetch("./mottos.json");
+    if (!response.ok) throw new Error(`Could not load mottos (${response.status}).`);
+    const mottos = await response.json();
+    const storageKey = "rhythm-motto";
+    let previous = null;
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved !== null) {
+        const index = Number(saved);
+        if (Number.isInteger(index) && index >= 0 && index < mottos.length) {
+          previous = index;
+        }
+      }
+    } catch {}
+
+    const available = mottos
+      .map((_, index) => index)
+      .filter(index => index !== previous);
+    const selectedIndex = available[Math.floor(Math.random() * available.length)];
+    const motto = mottos[selectedIndex];
+    const englishOriginal = motto.lang?.startsWith("en");
+    mottoOriginal.textContent = motto.original;
+    mottoOriginal.lang = motto.lang || "und";
+    mottoOriginal.dir = motto.dir || "auto";
+    mottoEnglish.textContent = motto.english;
+    mottoEnglish.lang = "en";
+    mottoEnglish.dir = "ltr";
+    mottoEnglish.hidden = englishOriginal;
+    mottoAttribution.textContent = motto.attribution
+      ? `— ${motto.attribution}`
+      : "";
+    mottoAttribution.hidden = !motto.attribution;
+    mottoSource.textContent =
+      `${motto.attribution ? `Attribution: ${motto.attribution}. ` : ""}` +
+      `Source: ${motto.source}` +
+      (motto.note ? ` ${motto.note}` : "");
+    document.querySelector("#motto").title =
+      `${englishOriginal
+        ? motto.original
+        : `${motto.original} — ${motto.english}`}. Source: ${motto.source}` +
+      (motto.attribution ? ` Attribution: ${motto.attribution}.` : "") +
+      (motto.note ? ` ${motto.note}` : "");
+    try {
+      localStorage.setItem(storageKey, String(selectedIndex));
+    } catch {}
+  }
+
+  loadMotto().catch(e => {
+    mottoOriginal.textContent = "The motto could not be loaded.";
+    mottoEnglish.textContent = "";
+    mottoSource.textContent = "Motto library unavailable.";
+    console.error(e);
+  });
 
   const DAY = 86400000;
   const TAU = 2 * Math.PI;
@@ -170,6 +293,9 @@
 
   const D = 680, O = 89, S = 502, BAND = 32;
   const L = O - BAND, R = O + S + BAND;
+  let Sx = S, Sy = S;
+  let left = L, right = R, top = L, bottom = R;
+  let canvasScale = 1, logicalWidth = D, logicalHeight = D;
 
   const C = {
     paper: "#f0e7d4",
@@ -209,10 +335,42 @@
       `<span><i class="key" style="--c:${r.color}"></i>${r.name}</span>`
     ).join("");
 
+  const DEFAULT_LOCATION = { lat: -33.8688, lon: 151.2093, source: "Sydney" };
+  const LOCATION_KEY = "rhythm-location";
+  const ASTRONOMY_URL =
+    "https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js";
+  const ASTRONOMY_INTEGRITY =
+    "sha384-LTVHvxfbG3XHla4Lu0C0s9U18B2sBOuzJIeOoVHm2t05SOOORvMbBMEVjXrGau9g";
+
+  function readSavedLocation() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LOCATION_KEY));
+      if (saved && Number.isFinite(saved.lat) && Number.isFinite(saved.lon) &&
+          saved.lat >= -90 && saved.lat <= 90 &&
+          saved.lon >= -180 && saved.lon <= 180 &&
+          (saved.source === "Sydney" || saved.source === "Device location")) {
+        return saved;
+      }
+    } catch {}
+    return null;
+  }
+
+  function saveLocation(lat, lon, source) {
+    try {
+      localStorage.setItem(LOCATION_KEY, JSON.stringify({ lat, lon, source }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  const savedLocation = readSavedLocation();
+  const initialLocation = savedLocation || DEFAULT_LOCATION;
+
   const state = {
-    lat: -33.8688,
-    lon: 151.2093,
-    source: "Sydney",
+    lat: initialLocation.lat,
+    lon: initialLocation.lon,
+    source: initialLocation.source,
     data: null,
     nodes: null,
     hits: [],
@@ -223,6 +381,10 @@
     frozenAt: Date.now(),
     building: false
   };
+
+  let astronomyEngine = window.Astronomy || null;
+  let astronomyLoading = null;
+  let astronomyUnavailable = "";
 
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const mod = (x, n = 1) => ((x % n) + n) % n;
@@ -301,10 +463,79 @@
     return out;
   }
 
-  function calculate() {
-    const now = Date.now();
-    const from = Math.floor(now/DAY)*DAY - 3*DAY;
-    const end = from + 18*DAY;
+  function calculateAstronomy(engine, now, from, end) {
+    const observer = new engine.Observer(state.lat,state.lon,0);
+    const solar = [];
+
+    for (const [direction,kind,name] of [
+      [1,0,"Sunrise"],[-1,2,"Sunset"]
+    ]) {
+      let cursor = from;
+      while (cursor < end) {
+        const found = engine.SearchRiseSet(
+          engine.Body.Sun,observer,direction,new Date(cursor),
+          (end-cursor)/DAY,0
+        );
+        if (!found) break;
+        const t = found.date.getTime();
+        if (!Number.isFinite(t) || t <= cursor) {
+          throw new Error("Astronomy Engine returned an invalid solar event.");
+        }
+        if (t <= end) solar.push(event(t,kind,"solar",name,Math.round(t)));
+        cursor = t + 1000;
+      }
+    }
+
+    for (const [hourAngle,kind,name] of [
+      [0,1,"Solar noon"],[12,3,"Solar midnight"]
+    ]) {
+      let cursor = from;
+      while (cursor < end) {
+        const found = engine.SearchHourAngle(
+          engine.Body.Sun,observer,hourAngle,new Date(cursor),1
+        );
+        const t = found.time.date.getTime();
+        if (!Number.isFinite(t) || t <= cursor) {
+          throw new Error("Astronomy Engine returned an invalid solar transit.");
+        }
+        if (t <= end) solar.push(event(t,kind,"solar",name,Math.round(t)));
+        cursor = t + 1000;
+      }
+    }
+    solar.sort((a,b) => a.t-b.t);
+
+    const lunarStart = now-40*DAY;
+    const lunarEnd = now+410*DAY;
+    const lunarNames = [
+      "New moon","First quarter","Full moon","Last quarter"
+    ];
+    const lunar = [];
+    let quarter = engine.SearchMoonQuarter(new Date(lunarStart));
+    for (let count = 0; count < 100; count++) {
+      const t = quarter.time.date.getTime();
+      if (!Number.isFinite(t)) {
+        throw new Error("Astronomy Engine returned an invalid lunar event.");
+      }
+      if (t > lunarEnd) break;
+      lunar.push(event(
+        t,quarter.quarter,"lunar",lunarNames[quarter.quarter],Math.round(t)
+      ));
+      quarter = engine.NextMoonQuarter(quarter);
+      if (count === 99) throw new Error("Astronomy Engine lunar search overflowed.");
+    }
+
+    const years = [];
+    const firstYear = new Date(now-410*DAY).getUTCFullYear();
+    const lastYear = new Date(now+410*DAY).getUTCFullYear();
+    for (let year = firstYear; year <= lastYear; year++) {
+      const t = engine.Seasons(year).mar_equinox.date.getTime();
+      years.push(event(t,0,"season","Northward equinox",year));
+    }
+
+    return { solar,lunar,years };
+  }
+
+  function calculateBuiltIn(now, from, end) {
     const step = DAY/288;
     const threshold = -.833*RAD;
     const solar = [];
@@ -349,6 +580,45 @@
       ["Northward equinox"],"season"
     );
 
+    return { solar,lunar,years };
+  }
+
+  function updateStatus(now) {
+    const future = state.data.solar.filter(e => e.t > now);
+    const hasHorizon = future.some(e => e.kind === 0) &&
+                       future.some(e => e.kind === 2);
+
+    status.textContent =
+      `${state.source} · ${state.lat.toFixed(4)}°, ${state.lon.toFixed(4)}°` +
+      ` · ${state.model}` +
+      (hasHorizon ? "" : " · some horizon crossings are absent");
+  }
+
+  function calculate() {
+    const now = Date.now();
+    const from = Math.floor(now/DAY)*DAY - 3*DAY;
+    const end = from + 18*DAY;
+    let schedules;
+
+    if (astronomyEngine) {
+      try {
+        schedules = calculateAstronomy(astronomyEngine,now,from,end);
+        state.model = "Astronomy Engine";
+      } catch (e) {
+        console.warn("Astronomy Engine failed; using built-in models:",e);
+        astronomyUnavailable = "package calculation failed";
+        astronomyEngine = null;
+      }
+    }
+
+    if (!schedules) {
+      schedules = calculateBuiltIn(now,from,end);
+      state.model = astronomyUnavailable
+        ? `built-in models (${astronomyUnavailable})`
+        : "built-in models";
+    }
+
+    const { solar,lunar,years } = schedules;
     state.data = {
       built: now, solar, lunar, years,
       noons: solar.filter(e => e.kind === 1),
@@ -368,14 +638,78 @@
     state.depthKey = "";
     state.selection = null;
 
-    const future = solar.filter(e => e.t > now);
-    const hasHorizon = future.some(e => e.kind === 0) &&
-                       future.some(e => e.kind === 2);
+    updateStatus(now);
+  }
 
-    status.textContent =
-      `${state.source} · ${state.lat.toFixed(4)}°, ${state.lon.toFixed(4)}°` +
-      " · solar calculation / mean lunar model" +
-      (hasHorizon ? "" : " · some horizon crossings are absent");
+  function loadAstronomyEngine() {
+    if (astronomyEngine || astronomyLoading || astronomyUnavailable) return;
+    if (!navigator.onLine) {
+      astronomyUnavailable = "offline";
+      if (state.data) {
+        state.model = "built-in models (offline)";
+        updateStatus(Date.now());
+      }
+      return;
+    }
+
+    if (window.Astronomy) {
+      astronomyEngine = window.Astronomy;
+      rebuild(state.lat,state.lon,state.source);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(),15000);
+    astronomyLoading = fetch(ASTRONOMY_URL,{
+      mode:"cors",
+      credentials:"omit",
+      cache:"no-store",
+      integrity:ASTRONOMY_INTEGRITY,
+      signal:controller.signal
+    }).then(response => {
+      if (!response.ok) throw new Error(`Astronomy package HTTP ${response.status}`);
+      return response.blob();
+    }).then(blob => new Promise(resolve => {
+      const source = URL.createObjectURL(blob);
+      const script = document.createElement("script");
+      script.src = source;
+      script.addEventListener("load",() => {
+        URL.revokeObjectURL(source);
+        if (window.Astronomy &&
+            typeof window.Astronomy.SearchRiseSet === "function" &&
+            typeof window.Astronomy.SearchMoonQuarter === "function") {
+          astronomyEngine = window.Astronomy;
+          astronomyUnavailable = "";
+          rebuild(state.lat,state.lon,state.source);
+        } else {
+          astronomyUnavailable = "package unavailable";
+          if (state.data) {
+            state.model = "built-in models (package unavailable)";
+            updateStatus(Date.now());
+          }
+        }
+        resolve();
+      },{ once:true });
+      script.addEventListener("error",() => {
+        URL.revokeObjectURL(source);
+        astronomyUnavailable = "package unavailable";
+        if (state.data) {
+          state.model = "built-in models (package unavailable)";
+          updateStatus(Date.now());
+        }
+        resolve();
+      },{ once:true });
+      document.head.appendChild(script);
+    })).catch(() => {
+      astronomyUnavailable = "package unavailable";
+      if (state.data) {
+        state.model = "built-in models (package unavailable)";
+        updateStatus(Date.now());
+      }
+    }).finally(() => {
+      clearTimeout(timeout);
+      astronomyLoading = null;
+    });
   }
 
   // -------------------- Shared phase model --------------------
@@ -547,7 +881,7 @@
 
   // -------------------- Torus drawing --------------------
 
-  const xy = p => [O+p.x*S,O+(1-p.y)*S];
+  const xy = p => [O+p.x*Sx,O+(1-p.y)*Sy];
 
   function line(a,b,color,width) {
     ctx.strokeStyle = color;
@@ -560,20 +894,20 @@
 
   function background() {
     ctx.fillStyle = C.paper;
-    ctx.fillRect(0,0,D,D);
+    ctx.fillRect(0,0,logicalWidth,logicalHeight);
     ctx.fillStyle = C.collar;
-    ctx.fillRect(L,L,R-L,R-L);
+    ctx.fillRect(left,top,right-left,bottom-top);
     ctx.fillStyle = C.paper;
-    ctx.fillRect(O,O,S,S);
+    ctx.fillRect(O,O,Sx,Sy);
 
     ctx.save();
     ctx.globalAlpha = .45;
     for (const f of [.25,.5,.75]) {
-      const q = O+f*S, len = f === .5 ? 7 : 3;
-      line([q,O-len],[q,O+len],C.rule,.8);
-      line([q,O+S-len],[q,O+S+len],C.rule,.8);
-      line([O-len,q],[O+len,q],C.rule,.8);
-      line([O+S-len,q],[O+S+len,q],C.rule,.8);
+      const qx = O+f*Sx, qy = O+f*Sy, len = f === .5 ? 7 : 3;
+      line([qx,O-len],[qx,O+len],C.rule,.8);
+      line([qx,O+Sy-len],[qx,O+Sy+len],C.rule,.8);
+      line([O-len,qy],[O+len,qy],C.rule,.8);
+      line([O+Sx-len,qy],[O+Sx+len,qy],C.rule,.8);
     }
     ctx.restore();
   }
@@ -621,8 +955,8 @@
     for (let dx=-1; dx<=1; dx++) {
       for (let dy=-1; dy<=1; dy++) {
         const [x,y] = xy({ x:mod(p.x)+dx, y:mod(p.y)+dy });
-        if (x-radius >= L && x+radius <= R &&
-            y-radius >= L && y+radius <= R) draw(x,y);
+        if (x-radius >= left && x+radius <= right &&
+            y-radius >= top && y+radius <= bottom) draw(x,y);
       }
     }
   }
@@ -733,7 +1067,7 @@
   function accent(link,e) {
     const dx = shortDelta(e.p.x-link.p.x);
     const dy = shortDelta(e.p.y-link.p.y);
-    const distance = Math.hypot(dx,dy)*S;
+    const distance = Math.hypot(dx*Sx,dy*Sy);
     const selected = state.selection &&
       state.selection.type === "event" &&
       state.selection.id === e.id;
@@ -836,11 +1170,22 @@
   function resize() {
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.min(devicePixelRatio||1,2);
-    const size = Math.max(1,Math.round(rect.width*dpr));
-    if (canvas.width !== size || canvas.height !== size) {
-      canvas.width = canvas.height = size;
+    const width = Math.max(1,Math.round(rect.width*dpr));
+    const height = Math.max(1,Math.round(rect.height*dpr));
+    canvasScale = Math.min(rect.width,rect.height)/D;
+    logicalWidth = rect.width/canvasScale;
+    logicalHeight = rect.height/canvasScale;
+    Sx = logicalWidth-2*O;
+    Sy = logicalHeight-2*O;
+    left = O-BAND;
+    right = O+Sx+BAND;
+    top = O-BAND;
+    bottom = O+Sy+BAND;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
     }
-    ctx.setTransform(size/D,0,0,size/D,0,0);
+    ctx.setTransform(canvasScale*dpr,0,0,canvasScale*dpr,0,0);
   }
 
   function updateSelection() {
@@ -873,7 +1218,7 @@
 
   function draw() {
     frame = null;
-    if (!running) return;
+    if (!running || document.hidden) return;
 
     try {
       resize();
@@ -888,7 +1233,7 @@
 
         ctx.save();
         ctx.beginPath();
-        ctx.rect(L,L,R-L,R-L);
+        ctx.rect(left,top,right-left,bottom-top);
         ctx.clip();
 
         // Relationships are behind the clock trajectories.
@@ -911,12 +1256,15 @@
       console.error(e);
     }
 
-    if (running && !motion.matches) frame = requestAnimationFrame(draw);
+    if (running && !motion.matches && !document.hidden) {
+      frame = requestAnimationFrame(draw);
+    }
   }
 
   function refresh() {
     if (frame !== null) cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(draw);
+    frame = null;
+    if (running && !document.hidden) frame = requestAnimationFrame(draw);
   }
 
   function rebuild(lat,lon,source) {
@@ -929,17 +1277,19 @@
       error.textContent = "";
       running = true;
       refresh();
+      return true;
     } catch (e) {
       error.textContent = "Calculation error: "+e.message;
       console.error(e);
+      return false;
     }
   }
 
   function pointPointer(e) {
     const rect = canvas.getBoundingClientRect();
     state.pointer = {
-      x:(e.clientX-rect.left)/rect.width*D,
-      y:(e.clientY-rect.top)/rect.height*D
+      x:(e.clientX-rect.left)/canvasScale,
+      y:(e.clientY-rect.top)/canvasScale
     };
     updateSelection();
     if (motion.matches) refresh();
@@ -956,7 +1306,13 @@
   });
 
   document.querySelector("#sydney").onclick = () => {
-    rebuild(-33.8688,151.2093,"Sydney");
+    const reset = rebuild(
+      DEFAULT_LOCATION.lat, DEFAULT_LOCATION.lon, DEFAULT_LOCATION.source
+    );
+    if (reset && !saveLocation(
+        DEFAULT_LOCATION.lat, DEFAULT_LOCATION.lon, DEFAULT_LOCATION.source)) {
+      status.textContent += " · this location could not be saved on this device";
+    }
   };
 
   document.querySelector("#locate").onclick = () => {
@@ -966,11 +1322,20 @@
     }
 
     navigator.geolocation.getCurrentPosition(
-      p => rebuild(p.coords.latitude,p.coords.longitude,"Device location"),
-      () => {
-        status.textContent =
-          "Location blocked; retaining "+state.source+
-          ". Location access may require HTTPS or localhost.";
+      p => {
+        const lat = p.coords.latitude, lon = p.coords.longitude;
+        if (rebuild(lat,lon,"Device location") &&
+            !saveLocation(lat,lon,"Device location")) {
+          status.textContent += " · this location could not be saved on this device";
+        }
+      },
+      e => {
+        const reason = e.code === e.PERMISSION_DENIED
+          ? "Location permission denied"
+          : e.code === e.POSITION_UNAVAILABLE
+            ? "Device location unavailable"
+            : "Location request timed out";
+        status.textContent = reason+"; retaining "+state.source+".";
       },
       { enableHighAccuracy:true,timeout:10000,maximumAge:60000 }
     );
@@ -983,14 +1348,46 @@
     refresh();
   });
 
+  document.addEventListener("visibilitychange",() => {
+    if (document.hidden) {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+      return;
+    }
+
+    if (state.data && Date.now()-state.data.built > DAY/8) {
+      rebuild(state.lat,state.lon,state.source);
+    } else {
+      refresh();
+    }
+  });
+
   setInterval(() => {
-    if (!motion.matches && state.data &&
+    if (!document.hidden && !motion.matches && state.data &&
         Date.now()-state.data.built > DAY/8) {
       rebuild(state.lat,state.lon,state.source);
     }
   },60000);
 
+  window.addEventListener("online",() => {
+    if (astronomyUnavailable === "offline" ||
+        astronomyUnavailable === "package unavailable") {
+      astronomyUnavailable = "";
+      loadAstronomyEngine();
+    }
+  });
+
+  document.addEventListener("visibilitychange",() => {
+    if (!document.hidden && !astronomyEngine && navigator.onLine &&
+        (astronomyUnavailable === "offline" ||
+         astronomyUnavailable === "package unavailable")) {
+      astronomyUnavailable = "";
+      loadAstronomyEngine();
+    }
+  });
+
   rebuild(state.lat,state.lon,state.source);
+  loadAstronomyEngine();
 })();
 </script>
 
@@ -1004,17 +1401,19 @@
         "./sw.js", { scope: "./", updateViaCache: "none" }
       );
 
-      let offered = false;
+      const updateMessage = document.querySelector("#update-message");
 
       function offerUpdate() {
-        if (offered || !registration.waiting ||
-            !navigator.serviceWorker.controller) return;
-
-        offered = true;
-        if (window.confirm("A new version of Rhythm is available. Update now?")) {
-          registration.waiting.postMessage({ type: "SKIP_WAITING" });
+        if (registration.waiting && navigator.serviceWorker.controller) {
+          updateMessage.hidden = false;
         }
       }
+
+      document.querySelector("#update-app").addEventListener("click",() => {
+        if (registration.waiting) {
+          registration.waiting.postMessage({ type: "SKIP_WAITING" });
+        }
+      });
 
       offerUpdate();
 
@@ -1035,7 +1434,11 @@
 
       // Check for a new release when returning to the app.
       document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) registration.update().catch(() => {});
+        if (!document.hidden) {
+          registration.update().catch(error => {
+            console.warn("Could not check for app updates:", error);
+          });
+        }
       });
     } catch (error) {
       console.warn("Offline installation unavailable:", error);

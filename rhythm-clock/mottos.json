@@ -1,0 +1,487 @@
+[
+  {
+    "title": "Ripeness is all",
+    "approved": true,
+    "attribution": "William Shakespeare",
+    "original": "Ripeness is all.",
+    "lang": "en",
+    "english": "Ripeness is all.",
+    "source": "William Shakespeare, King Lear, Act 5, Scene 2."
+  },
+  {
+    "title": "What’s past is prologue",
+    "approved": true,
+    "attribution": "William Shakespeare",
+    "original": "What’s past is prologue.",
+    "lang": "en",
+    "english": "What’s past is prologue.",
+    "source": "William Shakespeare, The Tempest, Act 2, Scene 1."
+  },
+  {
+    "title": "River flow",
+    "approved": true,
+    "attribution": "Kamo no Chōmei",
+    "original": "ゆく河の流れは絶えずして、しかももとの水にあらず",
+    "lang": "ja",
+    "reading": "Yuku kawa no nagare wa taezu shite, shikamo moto no mizu ni arazu.",
+    "english": "The river’s flow is ceaseless, yet its water is never the same.",
+    "source": "Kamo no Chōmei, Hōjōki."
+  },
+  {
+    "title": "The hours wound",
+    "approved": true,
+    "original": "Vulnerant omnes, ultima necat.",
+    "lang": "la",
+    "english": "All [the hours] wound; the last kills.",
+    "source": "Traditional sundial motto.",
+    "note": "Wording and attribution are traditional, not securely traceable to a single author."
+  },
+  {
+    "title": "Time, devourer",
+    "approved": true,
+    "attribution": "Ovid",
+    "original": "Tempus edax rerum.",
+    "lang": "la",
+    "english": "Time, devourer of all things.",
+    "source": "Ovid, Metamorphoses 15.234."
+  },
+  {
+    "title": "Change and continuance",
+    "approved": true,
+    "attribution": "Ovid",
+    "original": "Omnia mutantur, nihil interit.",
+    "lang": "la",
+    "english": "Everything changes; nothing perishes.",
+    "source": "Ovid, Metamorphoses 15.165."
+  },
+  {
+    "title": "We change with the hours",
+    "approved": true,
+    "original": "Horae mutantur, nos et mutamur in illis.",
+    "lang": "la",
+    "english": "The hours change, and we change with them.",
+    "source": "Traditional Latin saying.",
+    "note": "Attribution uncertain."
+  },
+  {
+    "title": "Lunar return",
+    "approved": true,
+    "original": "Eadem mutata resurgo.",
+    "lang": "la",
+    "english": "Changed, I rise again the same.",
+    "source": "Traditional motto associated with the Moon."
+  },
+  {
+    "title": "Time and gold",
+    "approved": true,
+    "original": "一寸光阴一寸金，寸金难买寸光阴",
+    "lang": "zh-Hans",
+    "reading": "Yī cùn guāngyīn yī cùn jīn; cùn jīn nán mǎi cùn guāngyīn.",
+    "english": "An inch of time is worth an inch of gold; an inch of gold can’t buy an inch of time.",
+    "source": "Traditional Chinese saying."
+  },
+  {
+    "title": "I am Time",
+    "approved": true,
+    "original": "कालोऽस्मि",
+    "lang": "sa",
+    "reading": "Kālo ’smi.",
+    "english": "I am Time.",
+    "source": "Bhagavad Gita 11.32; Krishna speaking in his cosmic form."
+  },
+  {
+    "title": "Later than you think",
+    "approved": true,
+    "original": "Il est plus tard que vous ne pensez.",
+    "lang": "fr",
+    "english": "It is later than you think.",
+    "source": "Traditional French sundial inscription.",
+    "note": "Attribution uncertain."
+  },
+  {
+    "title": "Every day is good",
+    "approved": true,
+    "attribution": "Yunmen Wenyan (attributed)",
+    "original": "日日是好日",
+    "lang": "ja",
+    "reading": "Nichi nichi kore kōjitsu.",
+    "english": "Every day is a good day.",
+    "source": "Chan saying attributed to Yunmen Wenyan, recorded in the Blue Cliff Record; used in Japanese Zen."
+  },
+  {
+    "title": "The Bird of Time",
+    "approved": true,
+    "attribution": "Edward FitzGerald (adaptation)",
+    "original": "The Bird of Time has but a little way\nTo flutter—and the Bird is on the Wing.",
+    "lang": "en",
+    "english": "The Bird of Time has but a little way\nTo flutter—and the Bird is on the Wing.",
+    "source": "Edward FitzGerald, Rubáiyát of Omar Khayyám.",
+    "note": "FitzGerald’s work is a free adaptation, not a literal translation of a securely identified Persian quatrain."
+  },
+  {
+    "title": "The white horse through a crack",
+    "approved": true,
+    "attribution": "Zhuangzi",
+    "original": "人生天地之間，若白駒之過隙，忽然而已",
+    "lang": "zh-Hant",
+    "reading": "Rén shēng tiān dì zhī jiān, ruò bái jū zhī guò xì, hū rán ér yǐ.",
+    "english": "Human life between heaven and earth is like a white horse glimpsed through a crack—gone in an instant.",
+    "source": "Zhuangzi, chapter 22, “Knowledge Rambling in the North.”"
+  },
+  {
+    "title": "Time as a playing child",
+    "approved": true,
+    "attribution": "Heraclitus",
+    "original": "αἰὼν παῖς ἐστι παίζων, πεσσεύων· παιδὸς ἡ βασιληίη",
+    "lang": "grc",
+    "reading": "Aiōn pais esti paizōn, pesseuōn; paidos hē basilēiē.",
+    "english": "Time is a child playing a board game; the kingship belongs to a child.",
+    "source": "Heraclitus, fragment B52.",
+    "note": "Aiōn may mean age, lifetime, or eternity; translations differ."
+  },
+  {
+    "title": "Sit by the stream",
+    "approved": true,
+    "attribution": "Hafez (attributed)",
+    "original": "بنشین بر لب جوی و گذر عمر ببین",
+    "lang": "fa",
+    "dir": "rtl",
+    "reading": "Benshin bar lab-e juy o gozar-e omr bebin.",
+    "english": "Sit by the stream and watch the passage of life.",
+    "source": "Attributed to Hafez.",
+    "note": "Wording/source identification should be checked against the chosen Persian edition before publication."
+  },
+  {
+    "title": "The bells of Gion Shōja",
+    "approved": true,
+    "original": "祇園精舎の鐘の声、諸行無常の響きあり",
+    "lang": "ja",
+    "reading": "Gion shōja no kane no koe, shogyō mujō no hibiki ari.",
+    "english": "The sound of the bells of Gion Shōja echoes the impermanence of all things.",
+    "source": "Opening of The Tale of the Heike."
+  },
+  {
+    "title": "The night and the day",
+    "approved": true,
+    "original": "No matter how long the night, the day is sure to come.",
+    "lang": "en",
+    "english": "No matter how long the night, the day is sure to come.",
+    "source": "Often called an African proverb.",
+    "note": "No particular language or community is reliably identified; keep attribution qualified."
+  },
+  {
+    "title": "All conditioned things are impermanent",
+    "approved": true,
+    "original": "Sabbe saṅkhārā aniccā.",
+    "lang": "pi",
+    "english": "All conditioned things are impermanent.",
+    "source": "Dhammapada 277."
+  },
+  {
+    "title": "Time as the moving image",
+    "approved": true,
+    "attribution": "Heraclitus",
+    "original": "κινητόν τινα αἰῶνος εἰκόνα",
+    "lang": "grc",
+    "reading": "kinēton tina aiōnos eikona; excerpt/condensed phrase from the passage.",
+    "english": "Time is the moving image of eternity.",
+    "source": "Plato, Timaeus 37d.",
+    "note": "The familiar English motto is a conventional rendering of the passage, not a word-for-word translation of a standalone sentence."
+  },
+  {
+    "title": "Summer grasses",
+    "approved": true,
+    "attribution": "Matsuo Bashō",
+    "original": "夏草や兵どもが夢の跡",
+    "lang": "ja",
+    "reading": "Natsukusa ya / tsuwamono-domo ga / yume no ato.",
+    "english": "Summer grasses— all that remains of warriors’ dreams.",
+    "source": "Matsuo Bashō, haiku composed at Hiraizumi."
+  },
+  {
+    "title": "Time alone is ours",
+    "approved": true,
+    "attribution": "Seneca",
+    "original": "Omnia, Lucili, aliena sunt, tempus tantum nostrum est.",
+    "lang": "la",
+    "english": "Everything, Lucilius, is alien to us; time alone is ours.",
+    "source": "Seneca, Moral Letters to Lucilius 1.3."
+  },
+  {
+    "title": "We are the ones who go",
+    "approved": true,
+    "attribution": "Pierre de Ronsard",
+    "original": "« Le temps s’en va, le temps s’en va, ma dame;\nLas! le temps, non, mais nous nous en allons. »",
+    "lang": "fr",
+    "english": "Time goes, time goes, my lady; alas, it is not time that goes, but we who go.",
+    "source": "Pierre de Ronsard, Sonnets pour Hélène."
+  },
+  {
+    "title": "If only youth returned",
+    "approved": true,
+    "attribution": "Abū al-ʿAtāhiya",
+    "original": "ألا ليت الشباب يعود يوماً فأخبره بما فعل المشيب",
+    "lang": "ar",
+    "dir": "rtl",
+    "reading": "Alā layta al-shabāba yaʿūdu yawman, fa-ukhbirahu bimā faʿala al-mashību.",
+    "english": "If only youth would return one day, so I could tell it what old age has done.",
+    "source": "Abū al-ʿAtāhiya.",
+    "note": "Translation wording varies."
+  },
+  {
+    "title": "Beauty renewed each moment",
+    "approved": true,
+    "attribution": "Kālidāsa",
+    "original": "क्षणे क्षणे यन्नवतामुपैति तदेव रूपं रमणीयतायाः",
+    "lang": "sa",
+    "reading": "Kṣaṇe kṣaṇe yan navatām upaiti tad eva rūpaṃ ramaṇīyatāyāḥ.",
+    "english": "That which becomes new at every moment—that is the very form of beauty.",
+    "source": "Kālidāsa, Mālavikāgnimitra."
+  },
+  {
+    "title": "Each time has its time",
+    "approved": true,
+    "original": "Aika aikaa kutakin.",
+    "lang": "fi",
+    "english": "Each time has its own time.",
+    "source": "Finnish proverb."
+  },
+  {
+    "title": "The river of passing events",
+    "approved": true,
+    "attribution": "Marcus Aurelius",
+    "original": "ὁ χρόνος ποταμὸς τῶν γιγνομένων καὶ ῥοὴ βίαιος",
+    "lang": "grc",
+    "reading": "Ho chronos potamos tōn gignomenōn kai rhoē biaios.",
+    "english": "Time is a river of passing events, and strong is its current.",
+    "source": "Marcus Aurelius, Meditations 4.43.",
+    "note": "Translations vary."
+  },
+  {
+    "title": "Clouds over the moon",
+    "approved": true,
+    "original": "月に叢雲、花に風",
+    "lang": "ja",
+    "reading": "Tsuki ni murakumo, hana ni kaze.",
+    "english": "Clouds over the moon; wind over the blossoms.",
+    "source": "Japanese proverb.",
+    "note": "Lovely or precious things may be obscured or fleeting."
+  },
+  {
+    "title": "Silent without the Sun",
+    "approved": true,
+    "original": "Sine sole sileo.",
+    "lang": "la",
+    "english": "Without the Sun, I am silent.",
+    "source": "Traditional sundial inscription.",
+    "note": "Attribution uncertain."
+  },
+  {
+    "title": "We grow old in silent years",
+    "approved": true,
+    "attribution": "Ovid",
+    "original": "Tempora labuntur, tacitisque senescimus annis.",
+    "lang": "la",
+    "english": "Time slips away, and we grow old through silent years.",
+    "source": "Ovid, Fasti 6.771."
+  },
+  {
+    "title": "A day cannot have morning twice",
+    "approved": true,
+    "attribution": "Tao Yuanming (Tao Qian)",
+    "original": "盛年不重來，一日難再晨",
+    "lang": "zh-Hans",
+    "reading": "Shèngnián bù chóng lái, yī rì nán zài chén.",
+    "english": "Our prime years do not return; a day cannot have morning twice.",
+    "source": "Tao Yuanming (Tao Qian), poem commonly titled “Miscellaneous Poems” (Zá shī), poem 1.",
+    "note": "Translations vary."
+  },
+  {
+    "title": "Dawn does not come sooner",
+    "approved": true,
+    "original": "No por mucho madrugar amanece más temprano.",
+    "lang": "es",
+    "english": "No matter how early you rise, dawn does not come sooner.",
+    "source": "Spanish proverb."
+  },
+  {
+    "title": "Act at the right time and place",
+    "approved": true,
+    "attribution": "Tiruvalluvar (traditional attribution)",
+    "original": "ஞாலம் கருதினும் கைகூடும் காலம் கருதி இடத்தாற் செயின்",
+    "lang": "ta",
+    "reading": "Ñālam karut-inum kaikūṭum kālam karuti iṭattāṟ ceyin.",
+    "english": "Even the world may be won, if one acts at the right time and place.",
+    "source": "Tirukkural 484.",
+    "note": "Translation wording varies."
+  },
+  {
+    "title": "In spring, the dawn",
+    "approved": true,
+    "attribution": "Sei Shōnagon",
+    "original": "春はあけぼの",
+    "lang": "ja",
+    "reading": "Haru wa akebono.",
+    "english": "In spring, the dawn.",
+    "source": "Sei Shōnagon, The Pillow Book (Makura no sōshi), opening passage."
+  },
+  {
+    "title": "Persimmon and temple bell",
+    "approved": true,
+    "attribution": "Masaoka Shiki",
+    "original": "柿くへば鐘が鳴るなり法隆寺",
+    "lang": "ja",
+    "reading": "Kaki kueba kane ga naru nari Hōryūji.",
+    "english": "I eat a persimmon; the bell rings at Hōryū-ji.",
+    "source": "Masaoka Shiki, haiku."
+  },
+  {
+    "title": "Time is the substance I am made of",
+    "approved": true,
+    "attribution": "Jorge Luis Borges",
+    "original": "El tiempo es la sustancia de que estoy hecho. El tiempo es un río que me arrebata, pero yo soy el río.",
+    "lang": "es",
+    "english": "Time is the substance I am made of. Time is a river that carries me away, but I am the river.",
+    "source": "Jorge Luis Borges, “Nueva refutación del tiempo.”"
+  },
+  {
+    "title": "Forever is composed of Nows",
+    "approved": true,
+    "attribution": "Emily Dickinson",
+    "original": "Forever—is composed of Nows—",
+    "lang": "en",
+    "english": "Forever is composed of nows.",
+    "source": "Emily Dickinson, poem 690 (Johnson numbering)."
+  },
+  {
+    "title": "Eternity in an hour",
+    "approved": true,
+    "attribution": "William Blake",
+    "original": "To see a World in a Grain of Sand\nAnd a Heaven in a Wild Flower\nHold Infinity in the palm of your hand\nAnd Eternity in an hour",
+    "lang": "en",
+    "english": "To see a World in a Grain of Sand\nAnd a Heaven in a Wild Flower\nHold Infinity in the palm of your hand\nAnd Eternity in an hour",
+    "source": "William Blake, “Auguries of Innocence.”"
+  },
+  {
+    "title": "Different waters flow",
+    "approved": true,
+    "attribution": "Heraclitus",
+    "original": "ποταμοῖσι τοῖσιν αὐτοῖσιν ἐμβαίνουσιν ἕτερα καὶ ἕτερα ὕδατα ἐπιρρεῖ",
+    "lang": "grc",
+    "reading": "Potamoisi toisin autoisin embainousin hetera kai hetera hydata epirrei.",
+    "english": "Upon those who step into the same rivers, different and ever-different waters flow.",
+    "source": "Heraclitus, fragment B12.",
+    "note": "Textual wording and translations vary."
+  },
+  {
+    "title": "Time like an arrow, days like a shuttle",
+    "approved": true,
+    "original": "光阴似箭，日月如梭",
+    "lang": "zh-Hans",
+    "reading": "Guāngyīn sì jiàn, rìyuè rú suō.",
+    "english": "Time flies like an arrow; the sun and moon shuttle like a loom.",
+    "source": "Traditional Chinese saying."
+  },
+  {
+    "title": "Time plays; life passes",
+    "approved": true,
+    "attribution": "Ādi Śaṅkara (attributed)",
+    "original": "कालः क्रीडति गच्छत्यायुः",
+    "lang": "sa",
+    "reading": "Kālaḥ krīḍati gacchaty āyuḥ.",
+    "english": "Time plays on; life passes away.",
+    "source": "Bhaja Govindam, verse 12, attributed to Ādi Śaṅkara."
+  },
+  {
+    "title": "The path is made by walking",
+    "approved": true,
+    "attribution": "Antonio Machado",
+    "original": "Caminante, no hay camino, se hace camino al andar.",
+    "lang": "es",
+    "english": "Traveler, there is no path; the path is made by walking.",
+    "source": "Antonio Machado, “Proverbios y cantares” XXIX, Campos de Castilla."
+  },
+  {
+    "title": "The old pond",
+    "approved": true,
+    "attribution": "Matsuo Bashō",
+    "original": "古池や蛙飛び込む水の音",
+    "lang": "ja",
+    "reading": "Furuike ya / kawazu tobikomu / mizu no oto.",
+    "english": "An old pond; a frog jumps in—the sound of water.",
+    "source": "Matsuo Bashō, haiku."
+  },
+  {
+    "title": "Life is short, art is long",
+    "approved": true,
+    "attribution": "Hippocrates",
+    "original": "Ὁ βίος βραχύς, ἡ δὲ τέχνη μακρή",
+    "lang": "grc",
+    "reading": "Ho bios brachys, hē de technē makrē.",
+    "english": "Life is short, but art is long.",
+    "source": "Hippocrates, Aphorisms 1.1.",
+    "note": "Greek technē means craft or art, including the practice of medicine."
+  },
+  {
+    "title": "Man, a dream of a shadow",
+    "approved": true,
+    "attribution": "Pindar",
+    "original": "ἐπάμεροι· τί δέ τις; τί δ' οὔ τις; σκιᾶς ὄναρ ἄνθρωπος",
+    "lang": "grc",
+    "reading": "Epamerioi; ti de tis? ti d’ ou tis? skias onar anthrōpos.",
+    "english": "Creatures of a day! What is anyone, what is no one? Man is a dream of a shadow.",
+    "source": "Pindar, Pythian Ode 8.95–96.",
+    "note": "Translations vary."
+  },
+  {
+    "title": "Flowers and human generations",
+    "approved": true,
+    "attribution": "Liu Xiyi",
+    "original": "年年歲歲花相似，歲歲年年人不同",
+    "lang": "zh-Hant",
+    "reading": "Nián nián suì suì huā xiāng sì, suì suì nián nián rén bù tóng.",
+    "english": "Year after year the flowers look alike; year after year, people are not the same.",
+    "source": "Liu Xiyi, “In the Hall of White-Headed Old Age” (Dai beitou yin).",
+    "note": "Translation wording varies."
+  },
+  {
+    "title": "Stay, you are so beautiful",
+    "approved": true,
+    "attribution": "Johann Wolfgang von Goethe",
+    "original": "Verweile doch! du bist so schön!",
+    "lang": "de",
+    "english": "Stay a while—you are so beautiful!",
+    "source": "Goethe, Faust I, “Study” scene; Faust’s wager formula.",
+    "note": "Translation varies."
+  },
+  {
+    "title": "When April with its showers",
+    "approved": true,
+    "attribution": "Geoffrey Chaucer",
+    "original": "Whan that Aprill with his shoures soote\nThe droghte of March hath perced to the roote",
+    "lang": "enm",
+    "english": "When April with its sweet showers has pierced March’s drought to the root.",
+    "source": "Geoffrey Chaucer, The Canterbury Tales, General Prologue, opening lines.",
+    "note": "Spelling follows a common editorial text."
+  },
+  {
+    "title": "Time passes, time comes",
+    "approved": true,
+    "attribution": "Mihai Eminescu",
+    "original": "Vreme trece, vreme vine,\nToate-s vechi și nouă toate.",
+    "lang": "ro",
+    "english": "Time passes, time comes; all is old, and all is new.",
+    "source": "Mihai Eminescu, “Gloss” (Glossă).",
+    "note": "Translation wording varies."
+  },
+  {
+    "title": "Autumn deepens",
+    "approved": true,
+    "attribution": "Matsuo Bashō",
+    "original": "秋深き隣は何をする人ぞ",
+    "lang": "ja",
+    "reading": "Aki fukaki / tonari wa nani o / suru hito zo.",
+    "english": "Autumn deepens—what does my neighbor do?",
+    "source": "Matsuo Bashō, haiku."
+  }
+]

@@ -4,29 +4,60 @@ An installable web clock.
 
 ## Publish with GitHub Pages
 
-1. Create a GitHub repository.
-2. Upload the contents of this folder to its root.
-3. Open Settings → Pages.
-4. Select Deploy from a branch → main → / (root).
-5. Open the HTTPS address shown by GitHub.
+The app's source files are in `rhythm-clock/`. The repository workflow
+`.github/workflows/pages.yml` publishes that directory as the site root, so
+the deployed site root contains `index.html`. The files' relative URLs keep
+the app working at a project Pages URL under the repository subpath.
 
-Relative paths support a project address such as:
-https://USERNAME.github.io/rhythm-clock/
+Before the first deployment, open the repository's **Settings → Pages** and
+set the build and deployment source to **GitHub Actions**. Push changes to
+`main` to deploy automatically, or run **Deploy site to GitHub Pages** from
+the Actions tab. Find the published URL in the successful deployment job's
+`github-pages` environment or in **Settings → Pages**; do not assume a
+username or repository URL.
 
 ## Install
 
-iPhone: open in Safari → Share → Add to Home Screen.
-Android: open in Chrome → menu → Install app / Add to Home screen.
+- iPhone: open the site in Safari → Share → Add to Home Screen.
+- Android: open the site in Chrome → menu → Install app / Add to Home screen.
 
-## Offline
+The clock remains usable in a normal browser. It never forces an install
+prompt. Its manifest requests standalone display and uses the included PNG
+icons; the Apple touch icon is `icons/apple-touch-icon.png`.
 
-Visit online first and allow the service worker to install.
-The app should then launch offline. Verify this on your own device.
+## Offline and updates
 
-## Updates
+Open the site online once so the service worker can install and cache the
+app shell. It keeps cache names scoped to this app's service-worker scope.
+While online, requests refresh the cache from the deployed site; when offline,
+cached files are used, including the clock page for an offline reload.
 
-Update the files and increment VERSION in sw.js.
-Existing users will be offered an update when it is detected.
+Publish updates by pushing changes to `main` or running the deployment
+workflow manually. Each deployment stamps the commit ID into the service
+worker cache version, so an updated worker installs a fresh app shell and
+removes only this app's previous cache. While online, requests also refresh
+the cache from the deployed site. When an updated app is ready, an **Update
+Rhythm** control appears below the clock face. The app does not cache animated
+phase states.
+
+## Location, privacy, and model status
+
+Sydney (`-33.8688, 151.2093`) is the default. Device location is requested
+only after choosing **Use my location**. A successful selection is saved
+locally when browser storage is available; **Sydney** resets the selection.
+Denied or unavailable location and storage leave the clock usable with the
+current location. Coordinates are calculated on-device and are not sent to
+an app server; hosting providers still receive ordinary website requests.
+
+When online, the app loads Astronomy Engine 2.1.19 from jsDelivr (pinned with
+integrity verification) for solar events, lunar phases, and equinoxes. If the
+library cannot load or the app is offline, it falls back to its built-in
+solar calculation and approximate lunar and annual recurrence models.
+Astronomy Engine runs locally in the browser; coordinates are not sent to
+the CDN or an app server. The CDN receives an ordinary request for the
+library file. Sunrise and sunset use the library's standard refraction and
+apparent-Sun convention, not local weather or terrain. Breath and heartbeat
+remain simulated.
 
 ## Local preview
 
@@ -34,27 +65,29 @@ From this folder:
 
     python3 -m http.server 8000 --bind 127.0.0.1
 
-Then open http://localhost:8000/
+Then open http://localhost:8000/.
 
-## Scope of this package
+## Motto library
 
-The supplied clock design and calculations are preserved.
-This package adds icons, installation metadata, offline caching,
-and a service-worker update prompt.
+The clock selects one of the 50 entries in `mottos.json` at page load and
+avoids the previous selection when browser storage is available. The original
+text, English rendering, source, approval status, and any available reading,
+attribution, or caveat are kept in the data; known attributions appear as a
+small byline, and full source details for the selected motto appear under
+**Settings & sources**. English-language originals display once rather than
+repeating the English rendering. All 50 mottos are marked approved. These
+English renderings are working translations and may vary.
 
-It does not add location persistence, modify animation scheduling,
-or replace the astronomical calculations with an external library.
+Before public release, verify the Persian wording/source identification for
+entry 16 against the chosen Hafez edition. Entry 18's “African proverb”
+attribution is not tied to an identified language or community. Entry 20's
+Greek is an excerpt and its English wording is a conventional rendering, not
+a literal standalone sentence. Retain the uncertain-attribution caveats for
+traditional mottos 4, 7, 11, and 29; FitzGerald's adaptation note for 13;
+the ambiguity of *aiōn* in 15; translation caveats for 24, 27, 31, 33, 39,
+45, 46, 47, and 49; the wording variation for 39; and the editorial spelling
+note for 48. Entry 44's *technē* has a broader sense than modern “art.”
 
-## Privacy
+Validate the library with:
 
-Clock calculations run on the device.
-The supplied code does not send selected coordinates to an app server.
-Hosting providers still receive ordinary website requests.
-Do not publish private coordinates or credentials in the source.
-
-## Model status
-
-Sydney is the default.
-Solar events are model calculations.
-Lunar and annual recurrence use the supplied approximate models.
-Body rhythms are simulated.
+    python3 validate-mottos.py
