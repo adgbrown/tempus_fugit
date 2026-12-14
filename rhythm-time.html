@@ -1,0 +1,1021 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rhythm</title>
+<style>
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: 26px 16px;
+    background: #d7d2c4;
+    color: #303d37;
+    font-family: system-ui, sans-serif;
+  }
+
+  main { width: min(740px, 100%); }
+
+  .instrument {
+    padding: clamp(13px, 2.6vw, 21px);
+    background: #344b45;
+    border: 1px solid #293d37;
+    box-shadow: 0 20px 38px #26362e20;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    background: #f0e7d4;
+    touch-action: manipulation;
+  }
+
+  details {
+    margin: 17px 4px 0;
+    font-size: 12px;
+    line-height: 1.75;
+    color: #626c60;
+  }
+
+  summary, button { cursor: pointer; }
+
+  button {
+    margin: 8px 6px 8px 0;
+    padding: 6px 12px;
+    border: 1px solid #929a8c;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+  }
+
+  .key {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: var(--c);
+  }
+
+  #error {
+    color: #a34731;
+    font-size: 12px;
+    white-space: pre-wrap;
+  }
+
+  #legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 18px;
+    margin: 12px 0;
+  }
+</style>
+</head>
+
+<body>
+<main>
+  <div class="instrument">
+    <canvas id="dial" width="680" height="680"
+      role="img"
+      aria-label="Linked rhythm clock. Two-colour discs show paired
+      phases. Alternating axes align shared rhythms. Fine connectors
+      join matching phases; a dashed connector indicates refinement.">
+    </canvas>
+  </div>
+
+  <div id="error" role="alert"></div>
+
+  <details>
+    <summary>Settings & sources</summary>
+    <p id="status">Preparing local events…</p>
+    <button id="locate">Use my location</button>
+    <button id="sydney">Sydney</button>
+
+    <div id="legend"></div>
+    <p id="inspect">Touch a disc or an event mark to inspect its links.</p>
+    <p id="refinement"></p>
+
+    <p>
+      Each disc has two halves: left colour identifies the horizontal
+      rhythm; right colour identifies the vertical rhythm.
+      Adjacent pairs alternate their axes, so a shared phase produces
+      a horizontal or vertical alignment.
+    </p>
+
+    <p>
+      Fine connectors indicate shared phase, not elapsed duration.
+      They follow the shortest wrapped route. The dashed connector
+      indicates a derived subdivision rather than an identical phase.
+      Trajectories end at the next boundary of the longer rhythm,
+      whichever axis it occupies.
+    </p>
+
+    <p>
+      Lunar landmarks: new moon, first quarter, full moon, last quarter.<br>
+      Solar landmarks: sunrise, solar noon, sunset, solar midnight.<br>
+      Their marks are single, double, long single, and triple ticks.
+      Selecting an event highlights the same occurrence across projections.
+    </p>
+
+    <p>
+      Sydney is the default. A chosen location is remembered on this
+      device only; choosing Sydney resets it. Solar events use a
+      lightweight astronomical calculation, with a level-horizon
+      sunrise/sunset convention.
+      Lunar and annual events use mean recurrence models in this
+      self-contained version. Breath and heartbeat are simulated.
+      The astronomy library can replace the event source later.
+    </p>
+
+    <p>
+      All phases use the same timestamp on each frame. Only astronomical
+      schedules are cached. Reduced-motion mode holds the display still.
+    </p>
+  </details>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const canvas = document.querySelector("#dial");
+  const ctx = canvas.getContext("2d");
+  const status = document.querySelector("#status");
+  const error = document.querySelector("#error");
+  const inspect = document.querySelector("#inspect");
+  const refinementText = document.querySelector("#refinement");
+
+  const DAY = 86400000;
+  const TAU = 2 * Math.PI;
+  const RAD = Math.PI / 180;
+  const YEAR = 365.24219;
+  const MONTH = 29.530588853;
+  const EQUINOX = Date.UTC(2024, 2, 20, 3, 6);
+  const NEWMOON = Date.UTC(2000, 0, 6, 18, 14);
+  const BODY_ORIGIN = Date.now();
+  const BREATH = 17280;
+  const HEART = 103680;
+
+  const D = 680, O = 89, S = 502, BAND = 32;
+  const L = O - BAND, R = O + S + BAND;
+
+  const C = {
+    paper: "#f0e7d4",
+    collar: "#e4dcc8",
+    ink: "#303d37",
+    rule: "#a8a38e",
+    accent: "#bf4935"
+  };
+
+  // Colour belongs to a rhythm, not a pair.
+  const rhythms = {
+    year:    { name: "Season",         color: "#c19732" },
+    moon:    { name: "Moon",           color: "#345f80" },
+    lunar:   { name: "Lunar interval", color: "#6585a0" },
+    day:     { name: "Solar day",      color: "#b96a39" },
+    solar:   { name: "Solar interval", color: "#304c40" },
+    refined: { name: "Refinement",     color: "#6c9479" },
+    breath:  { name: "Breath",         color: "#789c88" },
+    heart:   { name: "Heartbeat",      color: "#bf4935" }
+  };
+
+  /*
+    Chronological pair definition remains long → short.
+    Only display axes alternate.
+  */
+  const definitions = [
+    { id: 0, long: "year",    short: "moon",   swap: false, family: "lunar" },
+    { id: 1, long: "moon",    short: "lunar",  swap: true,  family: "lunar" },
+    { id: 2, long: "lunar",   short: "day",    swap: false, family: "both" },
+    { id: 3, long: "day",     short: "solar",  swap: true,  family: "solar" },
+    { id: 4, long: "refined", short: "breath", swap: false, family: null },
+    { id: 5, long: "breath",  short: "heart",  swap: true,  family: null }
+  ];
+
+  document.querySelector("#legend").innerHTML =
+    Object.values(rhythms).map(r =>
+      `<span><i class="key" style="--c:${r.color}"></i>${r.name}</span>`
+    ).join("");
+
+  // A chosen location is kept only in this browser's local storage.
+  // It is never sent anywhere; choosing Sydney clears it to the default.
+  const LOCATION_KEY = "rhythm.location.v1";
+
+  function loadSavedLocation() {
+    try {
+      const v = JSON.parse(localStorage.getItem(LOCATION_KEY));
+      if (v && Number.isFinite(v.lat) && Number.isFinite(v.lon) &&
+          v.lat >= -90 && v.lat <= 90 && v.lon >= -180 && v.lon <= 180 &&
+          typeof v.source === "string" && v.source) return v;
+    } catch (e) { /* storage unavailable: fall back to Sydney */ }
+    return null;
+  }
+
+  function saveLocation() {
+    try {
+      localStorage.setItem(LOCATION_KEY, JSON.stringify({
+        lat: state.lat, lon: state.lon, source: state.source
+      }));
+    } catch (e) { /* remembering is optional; the clock still works */ }
+  }
+
+  function clearSavedLocation() {
+    try { localStorage.removeItem(LOCATION_KEY); } catch (e) {}
+  }
+
+  const savedLocation = loadSavedLocation();
+
+  const state = {
+    lat: savedLocation ? savedLocation.lat : -33.8688,
+    lon: savedLocation ? savedLocation.lon : 151.2093,
+    source: savedLocation ? savedLocation.source : "Sydney",
+    data: null,
+    nodes: null,
+    hits: [],
+    selection: null,
+    pointer: null,
+    lastInspection: "",
+    depthKey: "",
+    frozenAt: Date.now(),
+    building: false
+  };
+
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const mod = (x, n = 1) => ((x % n) + n) % n;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const signedAngle = x => mod(x + Math.PI, TAU) - Math.PI;
+  const shortDelta = x => mod(x + .5) - .5;
+
+  // -------------------- Event sources --------------------
+
+  function sun(t) {
+    const jd = t / DAY + 2440587.5;
+    const T = (jd - 2451545) / 36525;
+    const l0 = mod(280.46646 + T * (36000.76983 + .0003032*T), 360);
+    const M = mod(357.52911 + T * (35999.05029 - .0001537*T), 360) * RAD;
+
+    const center =
+      (1.914602 - T*(.004817 + .000014*T))*Math.sin(M) +
+      (.019993 - .000101*T)*Math.sin(2*M) +
+      .000289*Math.sin(3*M);
+
+    const omega = (125.04 - 1934.136*T)*RAD;
+    const longitude = (l0 + center - .00569 - .00478*Math.sin(omega))*RAD;
+    const eps0 = 23 + (26 + (
+      21.448 - T*(46.815 + T*(.00059 - T*.001813))
+    )/60)/60;
+    const eps = (eps0 + .00256*Math.cos(omega))*RAD;
+
+    const ra = Math.atan2(
+      Math.cos(eps)*Math.sin(longitude), Math.cos(longitude)
+    );
+    const dec = Math.asin(Math.sin(eps)*Math.sin(longitude));
+
+    let sidereal = (
+      280.46061837 +
+      360.98564736629*(jd - 2451545) +
+      .000387933*T*T -
+      T*T*T/38710000
+    )*RAD;
+
+    sidereal -= .00478*Math.sin(omega)*RAD*Math.cos(eps);
+
+    const h = signedAngle(sidereal + state.lon*RAD - ra);
+    const lat = state.lat*RAD;
+    const altitude = Math.asin(clamp(
+      Math.sin(lat)*Math.sin(dec) +
+      Math.cos(lat)*Math.cos(dec)*Math.cos(h), -1, 1
+    ));
+
+    return { h, altitude };
+  }
+
+  function root(a, b, fn) {
+    let fa = fn(a);
+    for (let i = 0; i < 34; i++) {
+      const m = (a+b)/2;
+      const fm = fn(m);
+      if (fa*fm <= 0) b = m;
+      else { a = m; fa = fm; }
+    }
+    return (a+b)/2;
+  }
+
+  function event(t, kind, family, name, key) {
+    return { t, kind, family, name, id: `${family}:${name}:${key}` };
+  }
+
+  function periodicEvents(origin, period, start, end, names, family) {
+    const out = [];
+    const first = Math.floor((start-origin)/period)-1;
+    const last = Math.ceil((end-origin)/period)+1;
+
+    for (let k = first; k <= last; k++) {
+      const kind = mod(k, names.length);
+      out.push(event(origin+k*period, kind, family, names[kind], k));
+    }
+    return out;
+  }
+
+  function calculate() {
+    const now = Date.now();
+    const from = Math.floor(now/DAY)*DAY - 3*DAY;
+    const end = from + 18*DAY;
+    const step = DAY/288;
+    const threshold = -.833*RAD;
+    const solar = [];
+
+    let a = from, sa = sun(a);
+
+    for (let b = from+step; b <= end; b += step) {
+      const sb = sun(b);
+      const aa = sa.altitude-threshold;
+      const ab = sb.altitude-threshold;
+
+      if (aa*ab < 0) {
+        const t = root(a,b,x => sun(x).altitude-threshold);
+        const kind = ab > aa ? 0 : 2;
+        solar.push(event(
+          t,kind,"solar",kind === 0 ? "Sunrise" : "Sunset",Math.round(t)
+        ));
+      }
+
+      if (Math.sin(sa.h)*Math.sin(sb.h) < 0) {
+        const t = root(a,b,x => Math.sin(sun(x).h));
+        const noon = Math.cos(sun(t).h) > 0;
+        solar.push(event(
+          t,noon ? 1 : 3,"solar",
+          noon ? "Solar noon" : "Solar midnight",Math.round(t)
+        ));
+      }
+      a = b;
+      sa = sb;
+    }
+
+    solar.sort((a,b) => a.t-b.t);
+
+    const lunar = periodicEvents(
+      NEWMOON, MONTH*DAY/4,
+      now-40*DAY, now+410*DAY,
+      ["New moon","First quarter","Full moon","Last quarter"], "lunar"
+    );
+
+    const years = periodicEvents(
+      EQUINOX,YEAR*DAY,now-400*DAY,now+410*DAY,
+      ["Northward equinox"],"season"
+    );
+
+    state.data = {
+      built: now, solar, lunar, years,
+      noons: solar.filter(e => e.kind === 1),
+      moons: lunar.filter(e => e.kind === 0)
+    };
+
+    state.nodes = {
+      year: eventNode(years),
+      moon: eventNode(state.data.moons),
+      lunar: eventNode(lunar),
+      day: eventNode(state.data.noons),
+      solar: eventNode(solar),
+      breath: oscillator(BREATH,.29),
+      heart: oscillator(HEART,.13)
+    };
+
+    state.depthKey = "";
+    state.selection = null;
+
+    const future = solar.filter(e => e.t > now);
+    const hasHorizon = future.some(e => e.kind === 0) &&
+                       future.some(e => e.kind === 2);
+
+    status.textContent =
+      `${state.source} · ${state.lat.toFixed(4)}°, ${state.lon.toFixed(4)}°` +
+      " · solar calculation / mean lunar model" +
+      (hasHorizon ? "" : " · some horizon crossings are absent");
+  }
+
+  // -------------------- Shared phase model --------------------
+
+  function enclosing(events, t) {
+    let lo = 0, hi = events.length;
+    while (lo < hi) {
+      const mid = (lo+hi) >> 1;
+      if (events[mid].t <= t) lo = mid+1;
+      else hi = mid;
+    }
+    const i = lo-1;
+    return i >= 0 && i < events.length-1
+      ? { i, a: events[i].t, b: events[i+1].t }
+      : null;
+  }
+
+  function coordinate(events, t) {
+    const z = enclosing(events,t);
+    if (z) return z.i+(t-z.a)/(z.b-z.a);
+    if (events.length && t === events[events.length-1].t) {
+      return events.length-1;
+    }
+    return NaN;
+  }
+
+  function eventNode(events) {
+    return {
+      events,
+      value: t => coordinate(events,t),
+      rate(t) {
+        const z = enclosing(events,t);
+        return z ? DAY/(z.b-z.a) : NaN;
+      },
+      next(t) {
+        const z = enclosing(events,t);
+        return z ? z.b : NaN;
+      }
+    };
+  }
+
+  function oscillator(rate, offset) {
+    return {
+      events: [],
+      value: t => offset+(t-BODY_ORIGIN)/DAY*rate,
+      rate: () => rate,
+      next(t) {
+        const q = this.value(t);
+        return t+(Math.floor(q)+1-q)/rate*DAY;
+      }
+    };
+  }
+
+  function nextTypes(events,t) {
+    const seen = new Set();
+    return events.filter(e => {
+      if (e.t <= t || seen.has(e.name)) return false;
+      seen.add(e.name);
+      return true;
+    });
+  }
+
+  function makeLink(def,nodes,marks,now,values,rates) {
+    const xKey = def.swap ? def.short : def.long;
+    const yKey = def.swap ? def.long : def.short;
+    const x = nodes[xKey], y = nodes[yKey];
+    const end = nodes[def.long].next(now);
+
+    const p = { x: values[xKey], y: values[yKey] };
+    if (!Number.isFinite(end+p.x+p.y)) return null;
+
+    const times = [now,end];
+    for (const e of x.events.concat(y.events)) {
+      if (e.t > now && e.t < end) times.push(e.t);
+    }
+    times.sort((a,b) => a-b);
+    const unique = times.filter((t,i) => !i || t-times[i-1] > .1);
+
+    const pieces = [];
+    for (let i = 0; i < unique.length-1; i++) {
+      const start = unique[i], finish = unique[i+1];
+      const a = { x:x.value(start), y:y.value(start) };
+      const b = { x:x.value(finish), y:y.value(finish) };
+      if (Number.isFinite(a.x+a.y+b.x+b.y)) {
+        pieces.push({ a,b,start,end:finish });
+      }
+    }
+
+    const v = { x:rates[xKey], y:rates[yKey] };
+    const endpoint = { x:x.value(end), y:y.value(end) };
+    const windings = Math.abs(nodes[def.short].value(end)-values[def.short]);
+
+    const projected = marks
+      .filter(e => e.t > now && e.t <= end)
+      .map(e => {
+        const incoming = pieces.find(s => e.t >= s.start && e.t <= s.end);
+        return {
+          ...e,
+          p: { x:x.value(e.t), y:y.value(e.t) },
+          v: incoming
+            ? { x:incoming.b.x-incoming.a.x, y:incoming.b.y-incoming.a.y }
+            : v
+        };
+      }).filter(e => Number.isFinite(e.p.x+e.p.y));
+
+    return {
+      ...def, xKey,yKey,p,v,endpoint,pieces,
+      marks: projected,
+      radius: clamp(5*Math.pow(rates[def.long],.10),2.8,6.3),
+      color: rhythms[def.long].color,
+      alpha: .68/Math.sqrt(Math.max(1,windings)) *
+        (def.id === 1 || def.id >= 4 ? .52 : 1),
+      width: windings > 8 ? .75 : 1.05
+    };
+  }
+
+  function evaluate(now) {
+    const n = state.nodes;
+    const f = n.solar.rate(now);
+
+    if (!(f > 0 && Number.isFinite(f))) {
+      throw new Error("No enclosing local solar interval.");
+    }
+
+    let divisions = 1;
+    while (BREATH/(f*divisions) >= 100) divisions *= 2;
+
+    n.refined = {
+      events: n.solar.events,
+      value: t => n.solar.value(t)*divisions,
+      rate: t => n.solar.rate(t)*divisions,
+      next(t) {
+        const q = this.value(t);
+        return Math.min(
+          n.solar.next(t),
+          t+(Math.floor(q)+1-q)/this.rate(t)*DAY
+        );
+      }
+    };
+
+    const interval = enclosing(n.solar.events,now);
+    const depthKey = `${interval.a}:${divisions}`;
+
+    if (state.depthKey !== depthKey) {
+      state.depthKey = depthKey;
+      refinementText.textContent =
+        `${Math.log2(divisions)} bisections · ${divisions} segments · ` +
+        `${(BREATH/(f*divisions)).toFixed(1)} simulated breaths per segment`;
+    }
+
+    // One phase value per rhythm, reused by every pair this frame.
+    const values = {}, rates = {};
+    for (const key of Object.keys(n)) {
+      values[key] = n[key].value(now);
+      rates[key] = n[key].rate(now);
+    }
+
+    const lunarMarks = nextTypes(state.data.lunar,now);
+    const solarMarks = nextTypes(state.data.solar,now);
+
+    return definitions.map(def => {
+      const marks = def.family === "both" ? lunarMarks.concat(solarMarks)
+        : def.family === "lunar" ? lunarMarks
+        : def.family === "solar" ? solarMarks : [];
+
+      return makeLink(def,n,marks,now,values,rates);
+    }).filter(Boolean);
+  }
+
+  // -------------------- Torus drawing --------------------
+
+  const xy = p => [O+p.x*S,O+(1-p.y)*S];
+
+  function line(a,b,color,width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(...a);
+    ctx.lineTo(...b);
+    ctx.stroke();
+  }
+
+  function background() {
+    ctx.fillStyle = C.paper;
+    ctx.fillRect(0,0,D,D);
+    ctx.fillStyle = C.collar;
+    ctx.fillRect(L,L,R-L,R-L);
+    ctx.fillStyle = C.paper;
+    ctx.fillRect(O,O,S,S);
+
+    ctx.save();
+    ctx.globalAlpha = .45;
+    for (const f of [.25,.5,.75]) {
+      const q = O+f*S, len = f === .5 ? 7 : 3;
+      line([q,O-len],[q,O+len],C.rule,.8);
+      line([q,O+S-len],[q,O+S+len],C.rule,.8);
+      line([O-len,q],[O+len,q],C.rule,.8);
+      line([O+S-len,q],[O+S+len,q],C.rule,.8);
+    }
+    ctx.restore();
+  }
+
+  function path(p,delta,color,width,alpha=1,dash=[]) {
+    const cuts = [0,1];
+
+    for (const axis of ["x","y"]) {
+      const a = p[axis], v = delta[axis], b = a+v;
+      if (Math.abs(v) < 1e-12) continue;
+
+      for (let k = Math.floor(Math.min(a,b))+1; k < Math.max(a,b); k++) {
+        const t = (k-a)/v;
+        if (t > 0 && t < 1) cuts.push(t);
+      }
+    }
+
+    cuts.sort((a,b) => a-b);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.setLineDash(dash);
+
+    for (let i = 0; i < cuts.length-1; i++) {
+      const a = cuts[i], b = cuts[i+1];
+      if (b-a < 1e-10) continue;
+
+      const mid = (a+b)/2;
+      const tx = Math.floor(p.x+delta.x*mid);
+      const ty = Math.floor(p.y+delta.y*mid);
+
+      for (let dx=-1; dx<=1; dx++) {
+        for (let dy=-1; dy<=1; dy++) {
+          line(
+            xy({ x:p.x+delta.x*a-tx+dx, y:p.y+delta.y*a-ty+dy }),
+            xy({ x:p.x+delta.x*b-tx+dx, y:p.y+delta.y*b-ty+dy }),
+            color,width
+          );
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function copies(p,radius,draw) {
+    for (let dx=-1; dx<=1; dx++) {
+      for (let dy=-1; dy<=1; dy++) {
+        const [x,y] = xy({ x:mod(p.x)+dx, y:mod(p.y)+dy });
+        if (x-radius >= L && x+radius <= R &&
+            y-radius >= L && y+radius <= R) draw(x,y);
+      }
+    }
+  }
+
+  function selectedPair(link) {
+    return state.selection &&
+      state.selection.type === "pair" &&
+      state.selection.id === link.id;
+  }
+
+  function relatedPair(link,links) {
+    if (!state.selection || state.selection.type !== "pair") return true;
+    const chosen = links.find(l => l.id === state.selection.id);
+    if (!chosen) return true;
+    const keys = [chosen.xKey,chosen.yKey];
+    return keys.includes(link.xKey) || keys.includes(link.yKey) ||
+      Math.abs(chosen.id-link.id) === 1;
+  }
+
+  function connections(links) {
+    for (let i=0; i<links.length-1; i++) {
+      const a = links[i], b = links[i+1];
+      if (b.id !== a.id+1) continue;
+
+      const shared = [a.xKey,a.yKey].find(
+        key => key === b.xKey || key === b.yKey
+      );
+
+      let delta, color, derived = false;
+
+      if (shared) {
+        color = rhythms[shared].color;
+        if (a.xKey === shared && b.xKey === shared) {
+          delta = { x:0, y:shortDelta(b.p.y-a.p.y) };
+        } else if (a.yKey === shared && b.yKey === shared) {
+          delta = { x:shortDelta(b.p.x-a.p.x), y:0 };
+        } else {
+          continue;
+        }
+      } else if (a.id === 3 && b.id === 4) {
+        // Full event interval → derived dyadic interval:
+        // these phases are related, but not equal.
+        derived = true;
+        color = rhythms.refined.color;
+        delta = {
+          x:shortDelta(b.p.x-a.p.x),
+          y:shortDelta(b.p.y-a.p.y)
+        };
+      } else continue;
+
+      const highlighted = selectedPair(a) || selectedPair(b);
+      const selecting = state.selection && state.selection.type === "pair";
+
+      path(
+        a.p,delta,color,
+        highlighted ? 1.35 : .85,
+        highlighted ? .85 : selecting ? .12 : .38,
+        derived ? [2,5] : []
+      );
+    }
+  }
+
+  function drawPath(link,links) {
+    const emphasized = selectedPair(link);
+    const related = relatedPair(link,links);
+    const gain = emphasized ? 1.65 : related ? 1 : .30;
+
+    for (const piece of link.pieces) {
+      path(
+        piece.a,
+        { x:piece.b.x-piece.a.x, y:piece.b.y-piece.a.y },
+        link.color,link.width,Math.min(.9,link.alpha*gain)
+      );
+    }
+
+    const first = link.pieces[0];
+    if (!first) return;
+
+    const delta = { x:first.b.x-first.a.x, y:first.b.y-first.a.y };
+    const length = Math.hypot(delta.x,delta.y);
+    if (length < 1e-10) return;
+
+    const near = Math.min(1,.12/length);
+    path(
+      first.a,{ x:delta.x*near,y:delta.y*near },
+      link.color,1.5,related ? .72 : .22
+    );
+
+    const rod = Math.min(1,.045/length);
+    path(
+      first.a,{ x:delta.x*rod,y:delta.y*rod },
+      link.color,2.4,related ? .95 : .32
+    );
+  }
+
+  function endpoint(link) {
+    copies(link.endpoint,4,(x,y) => {
+      ctx.fillStyle = C.paper;
+      ctx.strokeStyle = link.color;
+      ctx.lineWidth = .85;
+      ctx.beginPath();
+      ctx.arc(x,y,2.2,0,TAU);
+      ctx.fill();
+      ctx.stroke();
+    });
+  }
+
+  function accent(link,e) {
+    const dx = shortDelta(e.p.x-link.p.x);
+    const dy = shortDelta(e.p.y-link.p.y);
+    const distance = Math.hypot(dx,dy)*S;
+    const selected = state.selection &&
+      state.selection.type === "event" &&
+      state.selection.id === e.id;
+
+    const color = selected ? C.accent :
+      e.family === "lunar" ? rhythms.lunar.color : rhythms.day.color;
+    const weight = selected ? 2 : 1.15;
+
+    if (distance < link.radius+9) {
+      const angle = distance > .01
+        ? Math.atan2(-dy,dx)
+        : Math.atan2(-e.v.y,e.v.x);
+      const radius = link.radius+4+e.kind*2;
+
+      copies(link.p,radius+2,(x,y) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = weight;
+        ctx.beginPath();
+        ctx.arc(x,y,radius,angle-.44,angle+.44);
+        ctx.stroke();
+        state.hits.push({
+          type:"event",id:e.id,name:e.name,
+          x:x+Math.cos(angle)*radius,
+          y:y+Math.sin(angle)*radius,r:6
+        });
+      });
+      return;
+    }
+
+    const angle = Math.atan2(-e.v.y,e.v.x);
+    const tx = Math.cos(angle), ty = Math.sin(angle);
+    const nx = -ty, ny = tx;
+    const count = [1,2,1,3][e.kind];
+    const half = e.kind === 2 ? 5 : 3;
+
+    copies(e.p,11,(x,y) => {
+      for (let i=0; i<count; i++) {
+        const shift = (i-(count-1)/2)*3;
+        const cx = x+tx*shift, cy = y+ty*shift;
+        const a = [cx-nx*half,cy-ny*half];
+        const b = [cx+nx*half,cy+ny*half];
+        line(a,b,C.paper,3.6);
+        line(a,b,color,weight);
+      }
+      state.hits.push({
+        type:"event",id:e.id,name:e.name,x,y,r:9
+      });
+    });
+  }
+
+  function phaseDisc(link,links) {
+    const r = link.radius;
+    const related = relatedPair(link,links);
+    const selected = selectedPair(link);
+    const left = rhythms[link.xKey].color;
+    const right = rhythms[link.yKey].color;
+
+    copies(link.p,r+5,(x,y) => {
+      ctx.save();
+
+      ctx.fillStyle = C.paper;
+      ctx.beginPath();
+      ctx.arc(x,y,r+2,0,TAU);
+      ctx.fill();
+
+      ctx.globalAlpha = related ? 1 : .4;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x,y,r,0,TAU);
+      ctx.clip();
+
+      ctx.fillStyle = left;
+      ctx.fillRect(x-r,y-r,r,2*r);
+      ctx.fillStyle = right;
+      ctx.fillRect(x,y-r,r,2*r);
+
+      // The narrow seam keeps closely related colours legible.
+      line([x,y-r],[x,y+r],C.paper,.65);
+      ctx.restore();
+
+      if (selected) {
+        ctx.strokeStyle = C.ink;
+        ctx.lineWidth = .8;
+        ctx.beginPath();
+        ctx.arc(x,y,r+3.7,0,TAU);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+
+      state.hits.push({
+        type:"pair",id:link.id,x,y,r:r+6,
+        name:`Horizontal: ${rhythms[link.xKey].name} · ` +
+             `Vertical: ${rhythms[link.yKey].name}`
+      });
+    });
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(devicePixelRatio||1,2);
+    const size = Math.max(1,Math.round(rect.width*dpr));
+    if (canvas.width !== size || canvas.height !== size) {
+      canvas.width = canvas.height = size;
+    }
+    ctx.setTransform(size/D,0,0,size/D,0,0);
+  }
+
+  function updateSelection() {
+    if (!state.pointer) return;
+    const { x,y } = state.pointer;
+    let best = null, score = Infinity;
+
+    for (const hit of state.hits) {
+      const distance = Math.hypot(hit.x-x,hit.y-y);
+      // Prefer the disc itself over nearby event arcs.
+      const candidate = distance/hit.r + (hit.type === "event" ? .15 : 0);
+      if (distance < hit.r && candidate < score) {
+        best = hit;
+        score = candidate;
+      }
+    }
+
+    state.selection = best;
+    const text = best ? best.name :
+      "Touch a disc or an event mark to inspect its links.";
+
+    if (text !== state.lastInspection) {
+      inspect.textContent = text;
+      state.lastInspection = text;
+    }
+  }
+
+  let running = true;
+  let frame = null;
+
+  function draw() {
+    frame = null;
+    if (!running) return;
+
+    try {
+      resize();
+      background();
+
+      if (state.data) {
+        const now = motion.matches ? state.frozenAt : Date.now();
+        const links = evaluate(now);
+
+        updateSelection();
+        state.hits = [];
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(L,L,R-L,R-L);
+        ctx.clip();
+
+        // Relationships are behind the clock trajectories.
+        connections(links);
+        links.forEach(link => drawPath(link,links));
+
+        ctx.restore();
+
+        for (const link of links) {
+          endpoint(link);
+          link.marks.forEach(e => accent(link,e));
+        }
+
+        // Current phase discs remain the highest layer.
+        links.forEach(link => phaseDisc(link,links));
+      }
+    } catch (e) {
+      running = false;
+      error.textContent = "Clock error: "+e.message;
+      console.error(e);
+    }
+
+    if (running && !motion.matches) frame = requestAnimationFrame(draw);
+  }
+
+  function refresh() {
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(draw);
+  }
+
+  function rebuild(lat,lon,source) {
+    try {
+      state.lat = lat;
+      state.lon = lon;
+      state.source = source;
+      state.frozenAt = Date.now();
+      calculate();
+      error.textContent = "";
+      running = true;
+      refresh();
+      return true;
+    } catch (e) {
+      error.textContent = "Calculation error: "+e.message;
+      console.error(e);
+      return false;
+    }
+  }
+
+  function pointPointer(e) {
+    const rect = canvas.getBoundingClientRect();
+    state.pointer = {
+      x:(e.clientX-rect.left)/rect.width*D,
+      y:(e.clientY-rect.top)/rect.height*D
+    };
+    updateSelection();
+    if (motion.matches) refresh();
+  }
+
+  canvas.addEventListener("pointermove",pointPointer);
+  canvas.addEventListener("pointerdown",pointPointer);
+  canvas.addEventListener("pointerleave",() => {
+    state.pointer = null;
+    state.selection = null;
+    inspect.textContent = "Touch a disc or an event mark to inspect its links.";
+    state.lastInspection = "";
+    if (motion.matches) refresh();
+  });
+
+  document.querySelector("#sydney").onclick = () => {
+    clearSavedLocation();
+    rebuild(-33.8688,151.2093,"Sydney");
+  };
+
+  document.querySelector("#locate").onclick = () => {
+    if (!navigator.geolocation) {
+      status.textContent = "Location unavailable; retaining "+state.source+".";
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      p => rebuild(p.coords.latitude,p.coords.longitude,"Device location"),
+      () => {
+        status.textContent =
+          "Location blocked; retaining "+state.source+
+          ". Location access may require HTTPS or localhost.";
+      },
+      { enableHighAccuracy:true,timeout:10000,maximumAge:60000 }
+    );
+  };
+
+  window.addEventListener("resize",refresh);
+
+  motion.addEventListener("change",() => {
+    state.frozenAt = Date.now();
+    refresh();
+  });
+
+  setInterval(() => {
+    if (!motion.matches && state.data &&
+        Date.now()-state.data.built > DAY/8) {
+      rebuild(state.lat,state.lon,state.source);
+    }
+  },60000);
+
+  rebuild(state.lat,state.lon,state.source);
+})();
+</script>
+</body>
+</html>

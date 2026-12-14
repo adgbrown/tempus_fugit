@@ -2,6 +2,25 @@
 
 An installable web clock.
 
+## The billiard dial
+
+Each two-colour disc combines two rhythms on a shared rectangular table.
+Each rhythm interval is one wall-to-wall traversal: at a boundary, the
+corresponding axis reverses rather than wrapping to the opposite side.
+The paths show one traversal of the longer rhythm ahead and keep going
+through each bounce. The small ring still marks the next boundary, and the
+event marks still refer to the same astronomical occurrences.
+
+The solar year (March equinox to March equinox) pairs with the seasonal
+interval (between successive equinoxes and solstices), which in turn pairs
+with the lunar month. The four seasonal intervals need not have equal lengths.
+
+A teal tick on the solar-event trajectory marks the disc’s position one
+full dyadic cycle ahead. The unnumbered ruler below the dial
+spans a factor of 10¹⁰. Its coloured bars add the base-10 logs of adjacent
+rate ratios at the same instant, with the fastest link on the left. Use
+**Settings & sources** to select the chain’s endpoints.
+
 ## Publish with GitHub Pages
 
 The app's source files are in `rhythm-clock/`. The repository workflow
@@ -52,7 +71,8 @@ an app server; hosting providers still receive ordinary website requests.
 When online, the app loads Astronomy Engine 2.1.19 from jsDelivr (pinned with
 integrity verification) for solar events, lunar phases, and equinoxes. If the
 library cannot load or the app is offline, it falls back to its built-in
-solar calculation and approximate lunar and annual recurrence models.
+solar calculation (including approximate equinoxes and solstices) and a
+mean lunar recurrence model.
 Astronomy Engine runs locally in the browser; coordinates are not sent to
 the CDN or an app server. The CDN receives an ordinary request for the
 library file. Sunrise and sunset use the library's standard refraction and

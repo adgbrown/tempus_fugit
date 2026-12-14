@@ -1,0 +1,1085 @@
+
+                        <!DOCTYPE html>
+                        <html lang="en">
+                        <head>
+                            <meta charset="UTF-8">
+                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+							<style>
+								body {
+									background-color: white; /* Ensure the iframe has a white background */
+								}
+
+								
+							</style>
+                        </head>
+                        <body>
+                            <!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rhythms Around Me</title>
+
+  <style>
+    :root {
+      --bg: #071017;
+      --text: #ecf7fa;
+      --muted: #9bb2bb;
+
+      --season: #f2bb5d;
+      --moon: #d9e9f0;
+      --sun: #ff8750;
+      --horizon: #ffd98a;
+      --tide: #55b9dd;
+      --tidal-segment: #58d6d0;
+      --breath: #79deb3;
+      --heart: #f05d79;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 50% -15%, #1b3544, transparent 48%),
+        var(--bg);
+      font: 15px/1.45 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+    }
+
+    main {
+      width: min(920px, 100%);
+      margin: auto;
+      padding: 22px 16px 40px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px 20px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(26px, 6vw, 40px);
+      font-weight: 500;
+      letter-spacing: -0.05em;
+    }
+
+    .subtitle {
+      max-width: 510px;
+      color: var(--muted);
+    }
+
+    #status {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      cursor: pointer;
+      border: 1px solid rgba(225, 246, 252, 0.18);
+      border-radius: 12px;
+      background:
+        radial-gradient(circle at 50% 50%, #122a38, #0a151e 72%);
+      box-shadow: 0 18px 55px rgba(0, 0, 0, 0.32);
+      touch-action: manipulation;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px 15px;
+      margin: 15px 2px 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .swatch {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      margin-right: 5px;
+      border-radius: 50%;
+    }
+
+    .event-readout {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1px;
+      margin-top: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(225, 246, 252, 0.12);
+      border-radius: 10px;
+      background: rgba(225, 246, 252, 0.12);
+    }
+
+    .event-card {
+      min-width: 0;
+      padding: 14px 15px;
+      background: rgba(13, 30, 40, 0.86);
+    }
+
+    .label {
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+
+    .count {
+      margin-top: 5px;
+      font-size: clamp(16px, 2.5vw, 21px);
+      letter-spacing: -0.04em;
+      line-height: 1.12;
+    }
+
+    .detail {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .note {
+      margin: 15px 2px 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .note strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    @media (max-width: 700px) {
+      .event-readout {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 480px) {
+      .event-readout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Rhythms Around Me</h1>
+      <div class="subtitle">
+        Time measured in the rhythms around me,
+        at the resolution I care about.
+      </div>
+    </div>
+
+    <div id="status">Requesting GPS location…</div>
+  </header>
+
+  <canvas id="torus" aria-label="Linked rhythm phase torus"></canvas>
+
+  <section class="legend">
+    <span><i class="swatch" style="background:var(--season)"></i>season × moon</span>
+    <span><i class="swatch" style="background:var(--moon)"></i>moon × sun</span>
+    <span><i class="swatch" style="background:var(--horizon)"></i>sun × horizon</span>
+    <span><i class="swatch" style="background:var(--tide)"></i>sun × tide</span>
+    <span><i class="swatch" style="background:var(--tidal-segment)"></i>tidal segment × breath</span>
+    <span><i class="swatch" style="background:var(--heart)"></i>breath × heart</span>
+  </section>
+
+  <section id="eventReadout" class="event-readout"></section>
+
+  <p class="note">
+    One square is one <strong>flat torus</strong>: opposite edges join.
+    Every point is a phase-pair projection of the same present moment.
+    The tidal rhythm is bisected repeatedly until its next boundary contains
+    fewer than <strong>100 average breaths</strong>. Breath and heart are
+    temporary average-body rhythms, ready to be replaced by actual observed
+    event streams.
+  </p>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  // ----------------------------------------------------------------
+  // Art-grade astronomical and body-rhythm model.
+  // All frequencies are expressed as cycles per solar cycle.
+  // ----------------------------------------------------------------
+
+  const DAY_MS = 86_400_000;
+
+  const TROPICAL_YEAR_DAYS = 365.24219;
+  const SYNODIC_MONTH_DAYS = 29.530588853;
+  const LUNAR_TIDE_DAYS = 12.4206 / 24;
+
+  /*
+    Average-body placeholder streams.
+
+    These are intentionally represented only as cycles per solar cycle:
+    no conventional intermediate unit is part of the displayed system.
+  */
+  const AVERAGE_BREATH_CYCLES_PER_DAY = 17_280;
+  const AVERAGE_HEART_CYCLES_PER_DAY = 103_680;
+
+  /*
+    The maximum preferred radix jump in the visual hierarchy.
+
+    A tidal interval contains far more than this number of breaths.
+    Repeated bisection creates a tidal-segment rhythm whose interval
+    contains fewer than this many breaths.
+  */
+  const MAX_RATIO = 100;
+
+  const EQUINOX_ANCHOR = Date.UTC(2024, 2, 20, 3, 6);
+  const NEW_MOON_ANCHOR = Date.UTC(2000, 0, 6, 18, 0);
+  const TIDE_ANCHOR = Date.UTC(2024, 0, 1, 0, 0);
+
+  const BREATH_ANCHOR = Date.UTC(2024, 0, 1, 0, 0, 0);
+  const HEART_ANCHOR = Date.UTC(2024, 0, 1, 0, 0, 0);
+
+  const canvas = document.querySelector("#torus");
+  const status = document.querySelector("#status");
+  const readout = document.querySelector("#eventReadout");
+
+  const state = {
+    latitude: 0,
+    longitude: 0,
+    hasLocation: false,
+
+    solarDepths: [0, 3, 6, 8],
+    solarDepthIndex: 1
+  };
+
+  const colour = {
+    seasonMoon: "#f2bb5d",
+    moonSun: "#d9e9f0",
+    sunHorizon: "#ffd98a",
+    sunTide: "#55b9dd",
+    tideBreath: "#58d6d0",
+    breathHeart: "#f05d79",
+
+    sunrise: "#ffe4a6",
+    sunset: "#bc90ff",
+
+    grid: "rgba(210,233,240,.13)",
+    muted: "rgba(210,233,240,.58)"
+  };
+
+  const mod = (value, divisor = 1) => ((value % divisor) + divisor) % divisor;
+
+  function nextZeroDistance(phase) {
+    const remaining = mod(1 - phase);
+    return remaining < 0.000001 ? 1 : remaining;
+  }
+
+  function rgba(hex, alpha) {
+    const a = Math.round(Math.max(0, Math.min(1, alpha)) * 255);
+    return hex + a.toString(16).padStart(2, "0");
+  }
+
+  function equationOfTimeDayFraction(date) {
+    const yearStart = new Date(date.getFullYear(), 0, 0);
+    const dayOfYear = (date - yearStart) / DAY_MS;
+
+    const gamma =
+      (2 * Math.PI / 365) *
+      (dayOfYear - 1 + (date.getHours() - 12) / 24);
+
+    const conventionalClockOffset = 229.18 * (
+      0.000075 +
+      0.001868 * Math.cos(gamma) -
+      0.032077 * Math.sin(gamma) -
+      0.014615 * Math.cos(2 * gamma) -
+      0.040849 * Math.sin(2 * gamma)
+    );
+
+    return conventionalClockOffset / 1440;
+  }
+
+  function solarDeclinationRadians(date) {
+    const yearStart = new Date(date.getFullYear(), 0, 0);
+    const dayOfYear = (date - yearStart) / DAY_MS;
+
+    const gamma =
+      (2 * Math.PI / 365) *
+      (dayOfYear - 1 + (date.getHours() - 12) / 24);
+
+    return (
+      0.006918
+      - 0.399912 * Math.cos(gamma)
+      + 0.070257 * Math.sin(gamma)
+      - 0.006758 * Math.cos(2 * gamma)
+      + 0.000907 * Math.sin(2 * gamma)
+      - 0.002697 * Math.cos(3 * gamma)
+      + 0.00148 * Math.sin(3 * gamma)
+    );
+  }
+
+  /*
+    Approximate sunrise and sunset, calculated as fractions of a UTC solar
+    cycle. The conventional 90.833° apparent-horizon definition is retained
+    internally, but it is not exposed as a visible unit.
+  */
+  function solarEventsForUtcDate(date) {
+    const noon = new Date(Date.UTC(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate(),
+      12, 0, 0
+    ));
+
+    const latitude = state.latitude * Math.PI / 180;
+    const declination = solarDeclinationRadians(noon);
+    const zenith = 90.833 * Math.PI / 180;
+
+    const cosHourAngle =
+      Math.cos(zenith) / (Math.cos(latitude) * Math.cos(declination)) -
+      Math.tan(latitude) * Math.tan(declination);
+
+    // Polar day or polar night.
+    if (cosHourAngle < -1 || cosHourAngle > 1) return null;
+
+    const hourAngleTurns = Math.acos(cosHourAngle) / (2 * Math.PI);
+
+    const solarNoonDayFraction =
+      0.5 -
+      state.longitude / 360 -
+      equationOfTimeDayFraction(noon);
+
+    const sunriseDayFraction = solarNoonDayFraction - 2 * hourAngleTurns;
+    const sunsetDayFraction = solarNoonDayFraction + 2 * hourAngleTurns;
+
+    const dayStart = Date.UTC(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate(),
+      0, 0, 0
+    );
+
+    return {
+      sunrise: new Date(dayStart + sunriseDayFraction * DAY_MS),
+      sunset: new Date(dayStart + sunsetDayFraction * DAY_MS)
+    };
+  }
+
+  /*
+    Horizon phase:
+
+      sunrise = 0
+      sunset = 1/2
+      next sunrise = 1
+
+    The daylight and dark portions may have different durations.
+  */
+  function getHorizonRhythm(now) {
+    if (!state.hasLocation) return null;
+
+    const events = [];
+
+    for (let offset = -2; offset <= 2; offset++) {
+      const date = new Date(now.getTime() + offset * DAY_MS);
+      const pair = solarEventsForUtcDate(date);
+
+      if (!pair) continue;
+
+      events.push({ type: "sunrise", time: pair.sunrise });
+      events.push({ type: "sunset", time: pair.sunset });
+    }
+
+    events.sort((a, b) => a.time - b.time);
+
+    let previous = null;
+    let next = null;
+
+    for (const event of events) {
+      if (event.time <= now) previous = event;
+
+      if (event.time > now) {
+        next = event;
+        break;
+      }
+    }
+
+    if (!previous || !next) return null;
+
+    const intervalDays = (next.time - previous.time) / DAY_MS;
+    const elapsedDays = (now - previous.time) / DAY_MS;
+
+    const phaseAtPrevious = previous.type === "sunrise" ? 0 : 0.5;
+
+    return {
+      phase: mod(phaseAtPrevious + 0.5 * elapsedDays / intervalDays),
+      frequency: 0.5 / intervalDays,
+      nextSunrise: events.find(event =>
+        event.type === "sunrise" && event.time > now
+      ),
+      nextSunset: events.find(event =>
+        event.type === "sunset" && event.time > now
+      )
+    };
+  }
+
+  function tidalSubdivision() {
+    const tideFrequency = 1 / LUNAR_TIDE_DAYS;
+
+    let divisions = 1;
+
+    while (
+      AVERAGE_BREATH_CYCLES_PER_DAY / (tideFrequency * divisions) >=
+      MAX_RATIO
+    ) {
+      divisions *= 2;
+    }
+
+    return divisions;
+  }
+
+  function getRhythms(now) {
+    const ms = now.getTime();
+    const horizon = getHorizonRhythm(now);
+
+    const tideFrequency = 1 / LUNAR_TIDE_DAYS;
+    const tideDivisions = tidalSubdivision();
+    const tidalSegmentFrequency = tideFrequency * tideDivisions;
+
+    const season = mod(
+      ((ms - EQUINOX_ANCHOR) / DAY_MS) / TROPICAL_YEAR_DAYS
+    );
+
+    const moon = mod(
+      ((ms - NEW_MOON_ANCHOR) / DAY_MS) / SYNODIC_MONTH_DAYS
+    );
+
+    const utcDayStart = Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate(),
+      0, 0, 0
+    );
+
+    const utcDayFraction = (ms - utcDayStart) / DAY_MS;
+
+    const apparentSolarPhase = mod(
+      utcDayFraction +
+      state.longitude / 360 +
+      equationOfTimeDayFraction(now)
+    );
+
+    // Local solar noon is phase zero.
+    const sun = mod(apparentSolarPhase - 0.5);
+
+    const tide = mod(
+      ((ms - TIDE_ANCHOR) / DAY_MS) / LUNAR_TIDE_DAYS +
+      state.longitude / 360
+    );
+
+    /*
+      A tidal segment is a phase refinement, not an independent oscillator.
+
+      For 128 segments:
+        tidalSegment phase wraps at tide phase
+        0, 1/128, 2/128, ..., 127/128.
+    */
+    const tidalSegment = mod(tide * tideDivisions);
+
+    const breath = mod(
+      ((ms - BREATH_ANCHOR) / DAY_MS) *
+      AVERAGE_BREATH_CYCLES_PER_DAY
+    );
+
+    const heart = mod(
+      ((ms - HEART_ANCHOR) / DAY_MS) *
+      AVERAGE_HEART_CYCLES_PER_DAY
+    );
+
+    return {
+      phase: {
+        season,
+        moon,
+        sun,
+        horizon: horizon ? horizon.phase : 0,
+        tide,
+        tidalSegment,
+        breath,
+        heart
+      },
+
+      frequency: {
+        season: 1 / TROPICAL_YEAR_DAYS,
+        moon: 1 / SYNODIC_MONTH_DAYS,
+        sun: 1.0027379,
+        horizon: horizon ? horizon.frequency : 1,
+        tide: tideFrequency,
+        tidalSegment: tidalSegmentFrequency,
+        breath: AVERAGE_BREATH_CYCLES_PER_DAY,
+        heart: AVERAGE_HEART_CYCLES_PER_DAY
+      },
+
+      horizon,
+      tideDivisions
+    };
+  }
+
+  function linksFor(tideDivisions) {
+    return [
+      {
+        name: "season × moon",
+        x: "season",
+        y: "moon",
+        color: colour.seasonMoon,
+        destination: "next northward equinox",
+        shorterName: "lunar cycles"
+      },
+      {
+        name: "moon × sun",
+        x: "moon",
+        y: "sun",
+        color: colour.moonSun,
+        destination: "next new moon",
+        shorterName: "local solar cycles"
+      },
+      {
+        name: "sun × horizon",
+        x: "sun",
+        y: "horizon",
+        color: colour.sunHorizon,
+        destination: "next local solar noon",
+        shorterName: "horizon cycles"
+      },
+      {
+        name: "sun × tide",
+        x: "sun",
+        y: "tide",
+        color: colour.sunTide,
+        destination: "next local solar noon",
+        shorterName: "lunar tidal oscillations"
+      },
+      {
+        name: `tidal 1/${tideDivisions} × breath`,
+        x: "tidalSegment",
+        y: "breath",
+        color: colour.tideBreath,
+        destination: `next 1/${tideDivisions} tidal boundary`,
+        shorterName: "average breaths"
+      },
+      {
+        name: "breath × heart",
+        x: "breath",
+        y: "heart",
+        color: colour.breathHeart,
+        destination: "next average breath boundary",
+        shorterName: "average heartbeats"
+      }
+    ];
+  }
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    return { ctx, width: rect.width, height: rect.height };
+  }
+
+  function drawWrappedLine(ctx, size, a, b, strokeStyle, lineWidth) {
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = lineWidth;
+
+        ctx.beginPath();
+        ctx.moveTo((a.x + dx) * size, (1 - (a.y + dy)) * size);
+        ctx.lineTo((b.x + dx) * size, (1 - (b.y + dy)) * size);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawWrappedDot(ctx, size, x, y, color, radius, ring = false) {
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const px = (x + dx) * size;
+        const py = (1 - (y + dy)) * size;
+
+        if (ring) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(px, py, radius, 0, Math.PI * 2);
+          ctx.stroke();
+          continue;
+        }
+
+        ctx.fillStyle = rgba(color, 0.18);
+        ctx.beginPath();
+        ctx.arc(px, py, radius * 3.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawDiamond(ctx, x, y, color, radius = 5) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, y - radius);
+    ctx.lineTo(x + radius, y);
+    ctx.lineTo(x, y + radius);
+    ctx.lineTo(x - radius, y);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function formatSolarDistance(days) {
+    if (days < 1) {
+      return `≈ ${(days * 100).toFixed(0)} / 100 of a solar cycle`;
+    }
+
+    return `≈ ${days.toFixed(days < 10 ? 1 : 0)} solar cycles`;
+  }
+
+  function updateReadout(links, phase, frequency, horizon, now, tideDivisions) {
+    const cards = links.map(link => {
+      const remainingLongPhase = nextZeroDistance(phase[link.x]);
+      const daysToEvent = remainingLongPhase / frequency[link.x];
+      const shorterCycles = frequency[link.y] * daysToEvent;
+
+      const whole = Math.floor(shorterCycles);
+      const partial = shorterCycles - whole;
+
+      return `
+        <article class="event-card">
+          <div class="label">${link.destination}</div>
+          <div class="count" style="color:${link.color}">
+            ≈ ${shorterCycles.toFixed(2)} ${link.shorterName}
+          </div>
+          <div class="detail">
+            ${whole.toLocaleString()} complete + ${(partial * 100).toFixed(0)}% of the next
+          </div>
+        </article>
+      `;
+    });
+
+    const depth = state.solarDepths[state.solarDepthIndex];
+    const sectors = 2 ** depth;
+
+    const solarCard = horizon?.nextSunrise && horizon?.nextSunset
+      ? `
+        <article class="event-card">
+          <div class="label">next horizon crossings</div>
+          <div class="count" style="color:${colour.sunrise}">
+            sunrise ${formatSolarDistance(
+              (horizon.nextSunrise.time - now) / DAY_MS
+            )}
+          </div>
+          <div class="detail" style="color:${colour.sunset}">
+            sunset ${formatSolarDistance(
+              (horizon.nextSunset.time - now) / DAY_MS
+            )}
+            <br>
+            ${depth === 0
+              ? "solar refinement: event boundaries"
+              : `solar refinement: 1/${sectors} local-solar cycle`}
+          </div>
+        </article>
+      `
+      : `
+        <article class="event-card">
+          <div class="label">horizon rhythm</div>
+          <div class="count">unavailable</div>
+          <div class="detail">
+            No sunrise/sunset boundary is available here now.
+          </div>
+        </article>
+      `;
+
+    const subdivisionCard = `
+      <article class="event-card">
+        <div class="label">tidal-to-breath bridge</div>
+        <div class="count" style="color:${colour.tideBreath}">
+          tidal cycle / ${tideDivisions}
+        </div>
+        <div class="detail">
+          ${(
+            AVERAGE_BREATH_CYCLES_PER_DAY /
+            ((1 / LUNAR_TIDE_DAYS) * tideDivisions)
+          ).toFixed(1)}
+          average breaths per tidal segment
+          <br>
+          chosen to stay below ${MAX_RATIO}
+        </div>
+      </article>
+    `;
+
+    readout.innerHTML = [...cards, solarCard, subdivisionCard].join("");
+  }
+
+  function render() {
+    const { ctx, width, height } = resizeCanvas();
+
+    const padding = Math.max(34, width * 0.08);
+    const size = Math.min(width, height) - 2 * padding;
+    const ox = (width - size) / 2;
+    const oy = (height - size) / 2;
+
+    const now = new Date();
+    const rhythms = getRhythms(now);
+    const { phase, frequency, horizon, tideDivisions } = rhythms;
+    const links = linksFor(tideDivisions);
+
+    ctx.clearRect(0, 0, width, height);
+    ctx.save();
+    ctx.translate(ox, oy);
+
+    // Flat-torus lattice: 0, 1/4, 1/2, 3/4, 1.
+    for (let i = 0; i <= 4; i++) {
+      const q = i * size / 4;
+
+      ctx.strokeStyle =
+        i === 0 || i === 4
+          ? "rgba(220,244,250,.32)"
+          : colour.grid;
+
+      ctx.lineWidth = 1;
+
+      ctx.beginPath();
+      ctx.moveTo(q, 0);
+      ctx.lineTo(q, size);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(0, q);
+      ctx.lineTo(size, q);
+      ctx.stroke();
+    }
+
+    ctx.font = "11px ui-monospace, SFMono-Regular, monospace";
+    ctx.fillStyle = colour.muted;
+    ctx.fillText("first rhythm phase →", 0, size + 20);
+
+    ctx.save();
+    ctx.translate(-16, size);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText("next rhythm phase →", 0, 0);
+    ctx.restore();
+
+    for (const link of links) {
+      if (
+        (link.x === "horizon" || link.y === "horizon") &&
+        !horizon
+      ) {
+        continue;
+      }
+
+      const x = phase[link.x];
+      const y = phase[link.y];
+
+      const fx = frequency[link.x];
+      const fy = frequency[link.y];
+
+      const daysToEndpoint = nextZeroDistance(x) / fx;
+
+      const segments = Math.max(
+        55,
+        Math.min(1200, Math.ceil(daysToEndpoint * 30))
+      );
+
+      function pointAt(days) {
+        return {
+          x: mod(x + fx * days),
+          y: mod(y + fy * days)
+        };
+      }
+
+      // A short dim past trail.
+      const pastDays = Math.min(
+        daysToEndpoint * 0.10,
+        5 / Math.max(fy, 0.001)
+      );
+
+      const pastSegments = Math.max(
+        18,
+        Math.min(150, Math.ceil(pastDays * 30))
+      );
+
+      for (let i = 0; i < pastSegments; i++) {
+        const a = -pastDays + pastDays * i / pastSegments;
+        const b = -pastDays + pastDays * (i + 1) / pastSegments;
+
+        drawWrappedLine(
+          ctx,
+          size,
+          pointAt(a),
+          pointAt(b),
+          rgba(link.color, 0.13),
+          1
+        );
+      }
+
+      // Future: ends at the next phase-zero boundary of the long rhythm.
+      for (let i = 0; i < segments; i++) {
+        const a = daysToEndpoint * i / segments;
+        const b = daysToEndpoint * (i + 1) / segments;
+
+        const opacity = 0.70 * (1 - 0.50 * i / segments);
+
+        drawWrappedLine(
+          ctx,
+          size,
+          pointAt(a),
+          pointAt(b),
+          rgba(link.color, opacity),
+          1.35
+        );
+      }
+
+      /*
+        Sunrise and sunset appear as crossing markers on every path
+        that contains local solar phase.
+      */
+      if (horizon && (link.x === "sun" || link.y === "sun")) {
+        const events = [
+          {
+            name: "rise",
+            event: horizon.nextSunrise,
+            color: colour.sunrise
+          },
+          {
+            name: "set",
+            event: horizon.nextSunset,
+            color: colour.sunset
+          }
+        ];
+
+        for (const item of events) {
+          if (!item.event) continue;
+
+          const eventDays = (item.event.time - now) / DAY_MS;
+
+          if (eventDays > 0.00001 && eventDays <= daysToEndpoint) {
+            const p = pointAt(eventDays);
+
+            const px = p.x * size;
+            const py = (1 - p.y) * size;
+
+            drawDiamond(ctx, px, py, item.color, 5);
+
+            ctx.font = "10px ui-monospace, SFMono-Regular, monospace";
+            ctx.fillStyle = item.color;
+            ctx.fillText(item.name, px + 7, py - 7);
+          }
+        }
+      }
+
+      /*
+        Optional binary local-solar refinements.
+        They do not create a new rhythm: they create additional boundaries
+        within the continuously defined local solar cycle.
+      */
+      const solarDepth = state.solarDepths[state.solarDepthIndex];
+      const solarSectors = 2 ** solarDepth;
+
+      if (
+        solarDepth > 0 &&
+        (link.x === "sun" || link.y === "sun")
+      ) {
+        const solarPhase = phase.sun;
+        const nextSectorPhase = mod(
+          (Math.floor(solarPhase * solarSectors) + 1) / solarSectors
+        );
+
+        const boundaryDays =
+          mod(nextSectorPhase - solarPhase) / frequency.sun;
+
+        if (boundaryDays > 0.00001 && boundaryDays <= daysToEndpoint) {
+          const p = pointAt(boundaryDays);
+
+          ctx.strokeStyle = "rgba(255,255,255,.78)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(
+            p.x * size,
+            (1 - p.y) * size,
+            4.5,
+            0,
+            Math.PI * 2
+          );
+          ctx.stroke();
+        }
+      }
+
+      // Ring marks the next long-rhythm event.
+      const endpoint = pointAt(daysToEndpoint);
+
+      drawWrappedDot(
+        ctx,
+        size,
+        endpoint.x,
+        endpoint.y,
+        link.color,
+        Math.max(5, size * 0.014),
+        true
+      );
+
+      // Local tangent / frequency vector.
+      const arrowDays = Math.min(
+        daysToEndpoint * 0.12,
+        0.19 / Math.max(Math.abs(fx), Math.abs(fy))
+      );
+
+      const sx = x * size;
+      const sy = (1 - y) * size;
+      const ex = (x + fx * arrowDays) * size;
+      const ey = (1 - (y + fy * arrowDays)) * size;
+
+      ctx.strokeStyle = link.color;
+      ctx.fillStyle = link.color;
+      ctx.lineWidth = 2;
+
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      const angle = Math.atan2(ey - sy, ex - sx);
+      const arrowSize = 8;
+
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(
+        ex - arrowSize * Math.cos(angle - 0.45),
+        ey - arrowSize * Math.sin(angle - 0.45)
+      );
+      ctx.lineTo(
+        ex - arrowSize * Math.cos(angle + 0.45),
+        ey - arrowSize * Math.sin(angle + 0.45)
+      );
+      ctx.closePath();
+      ctx.fill();
+
+      // The current phase point.
+      drawWrappedDot(
+        ctx,
+        size,
+        x,
+        y,
+        link.color,
+        Math.max(5, size * 0.016)
+      );
+
+      ctx.font = "11px ui-rounded, system-ui";
+      ctx.fillStyle = link.color;
+      ctx.fillText(link.name, sx + 10, sy - 10);
+    }
+
+    const solarDepth = state.solarDepths[state.solarDepthIndex];
+    const solarSectors = 2 ** solarDepth;
+
+    ctx.font = "11px ui-monospace, SFMono-Regular, monospace";
+    ctx.fillStyle = "rgba(236,247,250,.80)";
+    ctx.fillText(
+      solarDepth === 0
+        ? "solar refinement: event boundaries"
+        : `solar refinement: 1/${solarSectors} local-solar cycle`,
+      8,
+      16
+    );
+
+    ctx.restore();
+
+    updateReadout(
+      links,
+      phase,
+      frequency,
+      horizon,
+      now,
+      tideDivisions
+    );
+  }
+
+  function setStatus(message) {
+    status.textContent = message;
+  }
+
+  canvas.addEventListener("click", () => {
+    state.solarDepthIndex =
+      (state.solarDepthIndex + 1) % state.solarDepths.length;
+
+    render();
+  });
+
+  function requestLocation() {
+    if (!navigator.geolocation) {
+      setStatus("GPS unavailable — using longitude 0");
+      render();
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        state.latitude = position.coords.latitude;
+        state.longitude = position.coords.longitude;
+        state.hasLocation = true;
+
+        setStatus(
+          `Live GPS: ${state.latitude.toFixed(3)}°, ` +
+          `${state.longitude.toFixed(3)}°`
+        );
+
+        render();
+      },
+      () => {
+        setStatus("GPS denied — horizon rhythm unavailable");
+        render();
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10_000,
+        maximumAge: 60_000
+      }
+    );
+  }
+
+  requestLocation();
+  render();
+
+  window.setInterval(render, 1000);
+  window.addEventListener("resize", render);
+})();
+</script>
+</body>
+</html>
+
+							<script>
+                            	
+							</script>
+                        </body>
+                        </html>
+                    
