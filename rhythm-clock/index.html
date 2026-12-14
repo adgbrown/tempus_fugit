@@ -13,8 +13,8 @@
     display: grid;
     place-items: center;
     padding: 26px 16px;
-    background: #d7d2c4;
-    color: #303d37;
+    background: #ded9cf;
+    color: #242529;
     font-family: system-ui, sans-serif;
   }
 
@@ -22,16 +22,16 @@
 
   .instrument {
     padding: clamp(13px, 2.6vw, 21px);
-    background: #344b45;
-    border: 1px solid #293d37;
-    box-shadow: 0 20px 38px #26362e20;
+    background: #25252a;
+    border: 1px solid #17171a;
+    box-shadow: 0 20px 38px #27231d26;
   }
 
   canvas {
     display: block;
     width: 100%;
     aspect-ratio: 1;
-    background: #f0e7d4;
+    background: #fbf6e9;
     touch-action: manipulation;
   }
 
@@ -41,7 +41,7 @@
     align-content: center;
     gap: 3px;
     padding: 8px 4px 2px;
-    color: #e4dcc8;
+    color: #f3e7cd;
     text-align: center;
     font-size: 12px;
     line-height: 1.4;
@@ -54,7 +54,7 @@
 
   .motto-english { opacity: .8; }
   .motto-attribution {
-    color: #b9b6a8;
+    color: #c9bdab;
     font-size: 10px;
     line-height: 1.2;
   }
@@ -63,7 +63,7 @@
     margin: 17px 4px 0;
     font-size: 12px;
     line-height: 1.75;
-    color: #626c60;
+    color: #4f4b46;
   }
 
   summary, button { cursor: pointer; }
@@ -99,6 +99,16 @@
     margin: 12px 0;
   }
 
+  .ruler-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+  }
+
+  .ruler-controls select {
+    font: inherit;
+  }
+
   @media (max-width: 740px), (max-height: 500px) {
     body {
       display: block;
@@ -132,7 +142,7 @@
 </style>
 
 <!-- Home-screen app configuration -->
-<meta name="theme-color" content="#344b45">
+<meta name="theme-color" content="#25252a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Rhythm">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -147,8 +157,10 @@
     <canvas id="dial" width="680" height="680"
       role="img"
       aria-label="Linked rhythm clock. Two-colour discs show paired
-      phases. Alternating axes align shared rhythms. Fine connectors
-      join matching phases; a dashed connector indicates refinement.">
+      phases and reflect off the dial walls. Alternating axes align shared
+      rhythms. Fine connectors join matching phases; a dashed connector
+       indicates refinement. A tick marks one dyadic cycle ahead.
+      An unnumbered ruler adds the rhythm ratios on a logarithmic scale.">
     </canvas>
     <div id="motto" class="motto" aria-live="polite">
       <span id="motto-original"></span>
@@ -173,6 +185,18 @@
     <div id="legend"></div>
     <p id="inspect">Touch a disc or an event mark to inspect its links.</p>
     <p id="refinement"></p>
+    <div class="ruler-controls">
+      <label>Ruler from <select id="ruler-from"></select></label>
+      <label>to <select id="ruler-to"></select></label>
+    </div>
+
+    <p>
+      The teal tick on the solar-event path marks a full dyadic cycle ahead
+      of the disc. The ruler below the dial adds the
+      selected chain’s local rate ratios, fastest to slowest. Each colour
+      identifies the faster rhythm of that link. Each tick interval is one
+      decade; the full ruler spans ten decades.
+    </p>
 
     <p>
       Each disc has two halves: left colour identifies the horizontal
@@ -182,14 +206,18 @@
     </p>
 
     <p>
-      Fine connectors indicate shared phase, not elapsed duration.
-      They follow the shortest wrapped route. The dashed connector
-      indicates a derived subdivision rather than an identical phase.
-      Trajectories end at the next boundary of the longer rhythm,
-      whichever axis it occupies.
+      Discs and trajectories bounce off the walls instead of wrapping.
+      Each axis reverses at a rhythm boundary. Fine connectors run straight
+      between discs and indicate shared phase, not elapsed duration.
+      The dashed connector indicates a derived subdivision rather than an
+      identical phase.
+      Trajectories look one traversal of the longer rhythm ahead, continuing
+      through wall bounces. The small ring still marks its next boundary.
     </p>
 
     <p>
+      Annual landmarks: March equinox, June solstice, September equinox,
+      December solstice.<br>
       Lunar landmarks: new moon, first quarter, full moon, last quarter.<br>
       Solar landmarks: sunrise, solar noon, sunset, solar midnight.<br>
       Their marks are single, double, long single, and triple ticks.
@@ -220,6 +248,8 @@
   const error = document.querySelector("#error");
   const inspect = document.querySelector("#inspect");
   const refinementText = document.querySelector("#refinement");
+  const rulerFrom = document.querySelector("#ruler-from");
+  const rulerTo = document.querySelector("#ruler-to");
   const mottoOriginal = document.querySelector("#motto-original");
   const mottoEnglish = document.querySelector("#motto-english");
   const mottoAttribution = document.querySelector("#motto-attribution");
@@ -283,9 +313,7 @@
   const DAY = 86400000;
   const TAU = 2 * Math.PI;
   const RAD = Math.PI / 180;
-  const YEAR = 365.24219;
   const MONTH = 29.530588853;
-  const EQUINOX = Date.UTC(2024, 2, 20, 3, 6);
   const NEWMOON = Date.UTC(2000, 0, 6, 18, 14);
   const BODY_ORIGIN = Date.now();
   const BREATH = 17280;
@@ -298,31 +326,34 @@
   let canvasScale = 1, logicalWidth = D, logicalHeight = D;
 
   const C = {
-    paper: "#f0e7d4",
-    collar: "#e4dcc8",
-    ink: "#303d37",
-    rule: "#a8a38e",
-    accent: "#bf4935"
+    paper: "#fbf6e9",
+    collar: "#eee3ce",
+    ink: "#242529",
+    rule: "#8b8072",
+    accent: "#b31d42"
   };
 
   // Colour belongs to a rhythm, not a pair.
   const rhythms = {
-    year:    { name: "Season",         color: "#c19732" },
-    moon:    { name: "Moon",           color: "#345f80" },
-    lunar:   { name: "Lunar interval", color: "#6585a0" },
-    day:     { name: "Solar day",      color: "#b96a39" },
-    solar:   { name: "Solar interval", color: "#304c40" },
-    refined: { name: "Refinement",     color: "#6c9479" },
-    breath:  { name: "Breath",         color: "#789c88" },
-    heart:   { name: "Heartbeat",      color: "#bf4935" }
+    year:    { name: "Solar year",        color: "#ad7800" },
+    season:  { name: "Seasonal interval", color: "#c4332b" },
+    moon:    { name: "Moon",              color: "#2352aa" },
+    lunar:   { name: "Lunar interval",    color: "#62438d" },
+    day:     { name: "Solar day",         color: "#ac5510" },
+    solar:   { name: "Solar interval",    color: "#282a32" },
+    refined: { name: "Refinement",        color: "#117775" },
+    breath:  { name: "Breath",            color: "#577528" },
+    heart:   { name: "Heartbeat",         color: "#c13962" }
   };
 
   /*
     Chronological pair definition remains long → short.
-    Only display axes alternate.
+    Neighbouring pairs alternate their axes so each shared rhythm stays
+    on the same display axis.
   */
   const definitions = [
-    { id: 0, long: "year",    short: "moon",   swap: false, family: "lunar" },
+    { id: -1, long: "year",   short: "season", swap: true,  family: "annual" },
+    { id: 0, long: "season",  short: "moon",   swap: false, family: "lunar" },
     { id: 1, long: "moon",    short: "lunar",  swap: true,  family: "lunar" },
     { id: 2, long: "lunar",   short: "day",    swap: false, family: "both" },
     { id: 3, long: "day",     short: "solar",  swap: true,  family: "solar" },
@@ -334,6 +365,13 @@
     Object.values(rhythms).map(r =>
       `<span><i class="key" style="--c:${r.color}"></i>${r.name}</span>`
     ).join("");
+
+  // Object order is the rhythm chain, including the non-disc dyadic link.
+  const rulerKeys = Object.keys(rhythms);
+  rulerFrom.innerHTML = rulerTo.innerHTML = rulerKeys.map((key,i) =>
+    `<option value="${i}">${rhythms[key].name}</option>`
+  ).join("");
+  rulerTo.value = String(rulerKeys.length-1);
 
   const DEFAULT_LOCATION = { lat: -33.8688, lon: 151.2093, source: "Sydney" };
   const LOCATION_KEY = "rhythm-location";
@@ -373,6 +411,7 @@
     source: initialLocation.source,
     data: null,
     nodes: null,
+    solarLocationKey: null,
     hits: [],
     selection: null,
     pointer: null,
@@ -390,7 +429,6 @@
   const mod = (x, n = 1) => ((x % n) + n) % n;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const signedAngle = x => mod(x + Math.PI, TAU) - Math.PI;
-  const shortDelta = x => mod(x + .5) - .5;
 
   // -------------------- Event sources --------------------
 
@@ -433,7 +471,7 @@
       Math.cos(lat)*Math.cos(dec)*Math.cos(h), -1, 1
     ));
 
-    return { h, altitude };
+    return { h, altitude, longitude };
   }
 
   function root(a, b, fn) {
@@ -461,6 +499,31 @@
       out.push(event(origin+k*period, kind, family, names[kind], k));
     }
     return out;
+  }
+
+  function annualEvents(now,engine) {
+    const landmarks = [
+      ["mar_equinox", "March equinox", 2, 20],
+      ["jun_solstice", "June solstice", 5, 21],
+      ["sep_equinox", "September equinox", 8, 22],
+      ["dec_solstice", "December solstice", 11, 21]
+    ];
+    const annual = [];
+    const yearNow = new Date(now).getUTCFullYear();
+    for (let year = yearNow-1; year <= yearNow+2; year++) {
+      const seasons = engine?.Seasons(year);
+      for (const [kind,[key,name,month,day]] of landmarks.entries()) {
+        const guess = Date.UTC(year,month,day);
+        const t = seasons ? seasons[key].date.getTime()
+          : root(guess-7*DAY,guess+7*DAY,
+            time => signedAngle(sun(time).longitude-kind*TAU/4));
+        if (!Number.isFinite(t) || t <= (annual.at(-1)?.t ?? -Infinity)) {
+          throw new Error("Invalid equinox or solstice schedule.");
+        }
+        annual.push(event(t,kind,"annual",name,year));
+      }
+    }
+    return annual;
   }
 
   function calculateAstronomy(engine, now, from, end) {
@@ -524,15 +587,7 @@
       if (count === 99) throw new Error("Astronomy Engine lunar search overflowed.");
     }
 
-    const years = [];
-    const firstYear = new Date(now-410*DAY).getUTCFullYear();
-    const lastYear = new Date(now+410*DAY).getUTCFullYear();
-    for (let year = firstYear; year <= lastYear; year++) {
-      const t = engine.Seasons(year).mar_equinox.date.getTime();
-      years.push(event(t,0,"season","Northward equinox",year));
-    }
-
-    return { solar,lunar,years };
+    return { solar,lunar,annual:annualEvents(now,engine) };
   }
 
   function calculateBuiltIn(now, from, end) {
@@ -575,12 +630,7 @@
       ["New moon","First quarter","Full moon","Last quarter"], "lunar"
     );
 
-    const years = periodicEvents(
-      EQUINOX,YEAR*DAY,now-400*DAY,now+410*DAY,
-      ["Northward equinox"],"season"
-    );
-
-    return { solar,lunar,years };
+    return { solar,lunar,annual:annualEvents(now) };
   }
 
   function updateStatus(now) {
@@ -618,19 +668,27 @@
         : "built-in models";
     }
 
-    const { solar,lunar,years } = schedules;
+    const { solar,lunar,annual } = schedules;
+    const years = annual.filter(e => e.kind === 0);
     state.data = {
-      built: now, solar, lunar, years,
+      built: now, solar, lunar, annual,
       noons: solar.filter(e => e.kind === 1),
       moons: lunar.filter(e => e.kind === 0)
     };
 
+    // Unlike wrapping, reflection depends on the parity of the interval.
+    // Anchor it independently of where the rolling event window starts.
+    const { moons,noons } = state.data;
+    const locationKey = `${state.lat}:${state.lon}`;
+    const previousSolar = state.solarLocationKey === locationKey ? state.nodes?.solar : null;
+    state.solarLocationKey = locationKey;
     state.nodes = {
-      year: eventNode(years),
-      moon: eventNode(state.data.moons),
-      lunar: eventNode(lunar),
-      day: eventNode(state.data.noons),
-      solar: eventNode(solar),
+      year: eventNode(years,new Date(years[0]?.t).getUTCFullYear()),
+      season: eventNode(annual,annual[0].kind),
+      moon: eventNode(moons,Math.round((moons[0]?.t-NEWMOON)/(MONTH*DAY))),
+      lunar: eventNode(lunar,lunar[0]?.kind),
+      day: eventNode(noons,Math.round(noons[0]?.t/DAY+state.lon/360-.5)),
+      solar: eventNode(solar,solarAnchor(solar,previousSolar)),
       breath: oscillator(BREATH,.29),
       heart: oscillator(HEART,.13)
     };
@@ -736,10 +794,32 @@
     return NaN;
   }
 
-  function eventNode(events) {
+  function solarAnchor(events,previous) {
+    // Missing horizon events (e.g. polar day) can break the usual kind sequence.
+    // Preserve the wall assignment by matching an event in the overlapping window.
+    if (previous) {
+      for (const [i,e] of events.entries()) {
+        const match = previous.events.find(old =>
+          old.kind === e.kind && Math.abs(old.t-e.t) < DAY/16
+        );
+        if (match) return previous.value(match.t)-i;
+      }
+    }
+    return events[0]?.kind ?? 0;
+  }
+
+  function eventNode(events,anchor) {
+    const offset = mod(anchor,2);
     return {
       events,
-      value: t => coordinate(events,t),
+      value: t => offset+coordinate(events,t),
+      timeAt(q) {
+        const index = q-offset;
+        const i = Math.floor(index);
+        const a = events[i], b = events[i+1];
+        if (a && b) return a.t+(index-i)*(b.t-a.t);
+        return i >= events.length-1 ? events.at(-1)?.t : NaN;
+      },
       rate(t) {
         const z = enclosing(events,t);
         return z ? DAY/(z.b-z.a) : NaN;
@@ -755,6 +835,7 @@
     return {
       events: [],
       value: t => offset+(t-BODY_ORIGIN)/DAY*rate,
+      timeAt: q => BODY_ORIGIN+(q-offset)/rate*DAY,
       rate: () => rate,
       next(t) {
         const q = this.value(t);
@@ -776,17 +857,20 @@
     const xKey = def.swap ? def.short : def.long;
     const yKey = def.swap ? def.long : def.short;
     const x = nodes[xKey], y = nodes[yKey];
-    const end = nodes[def.long].next(now);
+    const long = nodes[def.long], short = nodes[def.short];
+    const boundary = long.next(now);
+    const end = Math.min(long.timeAt(values[def.long]+1),
+      x.events.at(-1)?.t ?? Infinity,y.events.at(-1)?.t ?? Infinity);
 
     const p = { x: values[xKey], y: values[yKey] };
-    if (!Number.isFinite(end+p.x+p.y)) return null;
+    if (!Number.isFinite(end+boundary+p.x+p.y)) return null;
 
     const times = [now,end];
     for (const e of x.events.concat(y.events)) {
       if (e.t > now && e.t < end) times.push(e.t);
     }
     times.sort((a,b) => a-b);
-    const unique = times.filter((t,i) => !i || t-times[i-1] > .1);
+    const unique = times.filter((t,i) => !i || t > times[i-1]);
 
     const pieces = [];
     for (let i = 0; i < unique.length-1; i++) {
@@ -799,31 +883,44 @@
     }
 
     const v = { x:rates[xKey], y:rates[yKey] };
-    const endpoint = { x:x.value(end), y:y.value(end) };
-    const windings = Math.abs(nodes[def.short].value(end)-values[def.short]);
+    function project(t) {
+      const incoming = pieces.find(s => t >= s.start && t <= s.end);
+      const p = { x:x.value(t), y:y.value(t) };
+      const delta = incoming
+        ? { x:incoming.b.x-incoming.a.x, y:incoming.b.y-incoming.a.y }
+        : v;
+      return {
+        p: foldPoint(p),
+        v: { x:incomingComponent(p.x,delta.x), y:incomingComponent(p.y,delta.y) }
+      };
+    }
+
+    const endpoint = { x:x.value(boundary), y:y.value(boundary) };
+    const dyadicTime = def.family === "solar"
+      ? nodes.refined.timeAt(values.refined+1) : NaN;
+    const dyadic = dyadicTime > now && dyadicTime <= end ? project(dyadicTime) : null;
+    const cycles = Math.abs(short.value(end)-values[def.short]);
 
     const projected = marks
-      .filter(e => e.t > now && e.t <= end)
-      .map(e => {
-        const incoming = pieces.find(s => e.t >= s.start && e.t <= s.end);
-        return {
-          ...e,
-          p: { x:x.value(e.t), y:y.value(e.t) },
-          v: incoming
-            ? { x:incoming.b.x-incoming.a.x, y:incoming.b.y-incoming.a.y }
-            : v
-        };
-      }).filter(e => Number.isFinite(e.p.x+e.p.y));
+      .filter(e => e.t > now && e.t <= boundary)
+      .map(e => ({ ...e, ...project(e.t) }))
+      .filter(e => Number.isFinite(e.p.x+e.p.y));
 
     return {
-      ...def, xKey,yKey,p,v,endpoint,pieces,
+      ...def, xKey,yKey,p:foldPoint(p),endpoint:foldPoint(endpoint),dyadic,pieces,
       marks: projected,
       radius: clamp(5*Math.pow(rates[def.long],.10),2.8,6.3),
       color: rhythms[def.long].color,
-      alpha: .68/Math.sqrt(Math.max(1,windings)) *
+      alpha: .68/Math.sqrt(Math.max(1,cycles)) *
         (def.id === 1 || def.id >= 4 ? .52 : 1),
-      width: windings > 8 ? .75 : 1.05
+      width: 1.05-.30*clamp((cycles-6)/4,0,1)
     };
+  }
+
+  function divisionsFor(rate) {
+    let divisions = 1;
+    while (BREATH/(rate*divisions) >= 100) divisions *= 2;
+    return divisions;
   }
 
   function evaluate(now) {
@@ -834,12 +931,24 @@
       throw new Error("No enclosing local solar interval.");
     }
 
-    let divisions = 1;
-    while (BREATH/(f*divisions) >= 100) divisions *= 2;
+    const divisions = divisionsFor(f);
+    const interval = enclosing(n.solar.events,now);
+    const nextRate = n.solar.rate(interval.b);
+    const nextDivisions = Number.isFinite(nextRate) ? divisionsFor(nextRate) : divisions;
+    const boundaryPhase = n.solar.value(interval.b);
+    const refinedBoundary = boundaryPhase*divisions;
 
     n.refined = {
       events: n.solar.events,
-      value: t => n.solar.value(t)*divisions,
+      value(t) {
+        const q = n.solar.value(t);
+        return t <= interval.b ? q*divisions
+          : refinedBoundary+(q-boundaryPhase)*nextDivisions;
+      },
+      timeAt(q) {
+        return n.solar.timeAt(q <= refinedBoundary ? q/divisions
+          : boundaryPhase+(q-refinedBoundary)/nextDivisions);
+      },
       rate: t => n.solar.rate(t)*divisions,
       next(t) {
         const q = this.value(t);
@@ -850,7 +959,6 @@
       }
     };
 
-    const interval = enclosing(n.solar.events,now);
     const depthKey = `${interval.a}:${divisions}`;
 
     if (state.depthKey !== depthKey) {
@@ -867,19 +975,35 @@
       rates[key] = n[key].rate(now);
     }
 
+    const annualMarks = nextTypes(state.data.annual,now);
     const lunarMarks = nextTypes(state.data.lunar,now);
     const solarMarks = nextTypes(state.data.solar,now);
 
-    return definitions.map(def => {
+    const links = definitions.map(def => {
       const marks = def.family === "both" ? lunarMarks.concat(solarMarks)
+        : def.family === "annual" ? annualMarks
         : def.family === "lunar" ? lunarMarks
         : def.family === "solar" ? solarMarks : [];
 
       return makeLink(def,n,marks,now,values,rates);
     }).filter(Boolean);
+    return { links,rates };
   }
 
-  // -------------------- Torus drawing --------------------
+  // -------------------- Billiard drawing --------------------
+
+  function fold(q) {
+    const r = Math.abs(q % 2);
+    return r <= 1 ? r : 2-r;
+  }
+
+  const foldPoint = ({x,y}) => ({ x:fold(x), y:fold(y) });
+
+  function incomingComponent(q,dq) {
+    // At a wall the tick uses the direction of the arriving segment.
+    const cell = dq > 0 ? Math.ceil(q)-1 : Math.floor(q);
+    return cell % 2 ? -dq : dq;
+  }
 
   const xy = p => [O+p.x*Sx,O+(1-p.y)*Sy];
 
@@ -892,6 +1016,57 @@
     ctx.stroke();
   }
 
+  const RULER_DECADES = 10;
+
+  function rulerSpans(rates,from,to) {
+    const start = Math.min(from,to), end = Math.max(from,to);
+    const spans = [];
+    let sum = 0;
+    for (let i=end; i>start; i--) {
+      const key = rulerKeys[i];
+      const ratio = rates[key]/rates[rulerKeys[i-1]];
+      if (!(ratio > 0 && Number.isFinite(ratio))) break;
+      const next = sum+Math.log10(ratio);
+      spans.push({ key,start:sum,end:next });
+      sum = next;
+    }
+    return spans;
+  }
+
+  function drawRuler(rates) {
+    const y = bottom+14, h = 7;
+    const xAt = d => O+Sx*d/RULER_DECADES;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(O,y,Sx,h);
+    ctx.clip();
+    ctx.fillStyle = C.collar;
+    ctx.fillRect(O,y,Sx,h);
+    for (const {key,start,end} of rulerSpans(rates,+rulerFrom.value,+rulerTo.value)) {
+      ctx.fillStyle = rhythms[key].color;
+      ctx.fillRect(xAt(start),y,xAt(end)-xAt(start),h);
+    }
+    ctx.restore();
+    line([O,y+h],[O+Sx,y+h],C.rule,.8);
+    for (let d=0; d<=RULER_DECADES; d++) {
+      const x = xAt(d), major = d % 5 === 0;
+      line([x,y+h],[x,y+h+(major ? 6 : 3)],C.ink,major ? 1.3 : .8);
+    }
+  }
+
+  function drawDyadic(link) {
+    if (!link.dyadic) return;
+    const {p,v} = link.dyadic;
+    if (!Number.isFinite(p.x+p.y)) return;
+    const [x,y] = xy(p);
+    const angle = Math.atan2(-v.y*Sy,v.x*Sx);
+    const dx = -4*Math.sin(angle), dy = 4*Math.cos(angle);
+    const a = [x-dx,y-dy], b = [x+dx,y+dy];
+    line(a,b,C.paper,3.4);
+    line(a,b,rhythms.refined.color,1.7);
+    state.hits.push({ type:"event",id:"dyadic:ahead",name:"One dyadic cycle ahead",x,y,r:8 });
+  }
+
   function background() {
     ctx.fillStyle = C.paper;
     ctx.fillRect(0,0,logicalWidth,logicalHeight);
@@ -901,6 +1076,9 @@
     ctx.fillRect(O,O,Sx,Sy);
 
     ctx.save();
+    ctx.strokeStyle = C.rule;
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(O,O,Sx,Sy);
     ctx.globalAlpha = .45;
     for (const f of [.25,.5,.75]) {
       const qx = O+f*Sx, qy = O+f*Sy, len = f === .5 ? 7 : 3;
@@ -912,53 +1090,47 @@
     ctx.restore();
   }
 
-  function path(p,delta,color,width,alpha=1,dash=[]) {
-    const cuts = [0,1];
-
+  function traceReflections(p,b) {
+    // Split the unfolded line at every wall before folding it into the table.
+    const delta = { x:b.x-p.x, y:b.y-p.y };
+    const hits = [];
     for (const axis of ["x","y"]) {
-      const a = p[axis], v = delta[axis], b = a+v;
-      if (Math.abs(v) < 1e-12) continue;
-
-      for (let k = Math.floor(Math.min(a,b))+1; k < Math.max(a,b); k++) {
-        const t = (k-a)/v;
-        if (t > 0 && t < 1) cuts.push(t);
+      for (let k = Math.floor(Math.min(p[axis],b[axis]))+1;
+           k < Math.max(p[axis],b[axis]); k++) {
+        hits.push({ t:(k-p[axis])/delta[axis], axis, k });
       }
     }
-
-    cuts.sort((a,b) => a-b);
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.setLineDash(dash);
-
-    for (let i = 0; i < cuts.length-1; i++) {
-      const a = cuts[i], b = cuts[i+1];
-      if (b-a < 1e-10) continue;
-
-      const mid = (a+b)/2;
-      const tx = Math.floor(p.x+delta.x*mid);
-      const ty = Math.floor(p.y+delta.y*mid);
-
-      for (let dx=-1; dx<=1; dx++) {
-        for (let dy=-1; dy<=1; dy++) {
-          line(
-            xy({ x:p.x+delta.x*a-tx+dx, y:p.y+delta.y*a-ty+dy }),
-            xy({ x:p.x+delta.x*b-tx+dx, y:p.y+delta.y*b-ty+dy }),
-            color,width
-          );
-        }
-      }
+    hits.sort((a,b) => a.t-b.t);
+    for (const { t, axis, k } of hits) {
+      const hit = { x:p.x+delta.x*t, y:p.y+delta.y*t, [axis]:k };
+      ctx.lineTo(...xy(foldPoint(hit)));
     }
-    ctx.restore();
+    ctx.lineTo(...xy(foldPoint(b)));
   }
 
-  function copies(p,radius,draw) {
-    for (let dx=-1; dx<=1; dx++) {
-      for (let dy=-1; dy<=1; dy++) {
-        const [x,y] = xy({ x:mod(p.x)+dx, y:mod(p.y)+dy });
-        if (x-radius >= left && x+radius <= right &&
-            y-radius >= top && y+radius <= bottom) draw(x,y);
+  function reflectedPath(pieces,color,width,alpha,remaining=Infinity) {
+    if (!pieces.length) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(...xy(foldPoint(pieces[0].a)));
+    for (const {a,b} of pieces) {
+      const dx = b.x-a.x, dy = b.y-a.y;
+      const length = Math.hypot(dx,dy);
+      if (length > remaining) {
+        const fraction = remaining/length;
+        traceReflections(a,{ x:a.x+dx*fraction, y:a.y+dy*fraction });
+        break;
       }
+      traceReflections(a,b);
+      remaining -= length;
+      if (remaining <= 0) break;
     }
+    ctx.stroke();
+    ctx.restore();
   }
 
   function selectedPair(link) {
@@ -985,37 +1157,19 @@
         key => key === b.xKey || key === b.yKey
       );
 
-      let delta, color, derived = false;
-
-      if (shared) {
-        color = rhythms[shared].color;
-        if (a.xKey === shared && b.xKey === shared) {
-          delta = { x:0, y:shortDelta(b.p.y-a.p.y) };
-        } else if (a.yKey === shared && b.yKey === shared) {
-          delta = { x:shortDelta(b.p.x-a.p.x), y:0 };
-        } else {
-          continue;
-        }
-      } else if (a.id === 3 && b.id === 4) {
-        // Full event interval → derived dyadic interval:
-        // these phases are related, but not equal.
-        derived = true;
-        color = rhythms.refined.color;
-        delta = {
-          x:shortDelta(b.p.x-a.p.x),
-          y:shortDelta(b.p.y-a.p.y)
-        };
-      } else continue;
+      // The full event interval and its dyadic subdivision are related, not equal.
+      const derived = !shared && a.id === 3 && b.id === 4;
+      if (!shared && !derived) continue;
 
       const highlighted = selectedPair(a) || selectedPair(b);
       const selecting = state.selection && state.selection.type === "pair";
 
-      path(
-        a.p,delta,color,
-        highlighted ? 1.35 : .85,
-        highlighted ? .85 : selecting ? .12 : .38,
-        derived ? [2,5] : []
-      );
+      ctx.save();
+      ctx.globalAlpha = highlighted ? .85 : selecting ? .12 : .38;
+      if (derived) ctx.setLineDash([2,5]);
+      line(xy(a.p),xy(b.p),rhythms[derived ? "refined" : shared].color,
+        highlighted ? 1.35 : .85);
+      ctx.restore();
     }
   }
 
@@ -1024,97 +1178,72 @@
     const related = relatedPair(link,links);
     const gain = emphasized ? 1.65 : related ? 1 : .30;
 
-    for (const piece of link.pieces) {
-      path(
-        piece.a,
-        { x:piece.b.x-piece.a.x, y:piece.b.y-piece.a.y },
-        link.color,link.width,Math.min(.9,link.alpha*gain)
-      );
-    }
-
-    const first = link.pieces[0];
-    if (!first) return;
-
-    const delta = { x:first.b.x-first.a.x, y:first.b.y-first.a.y };
-    const length = Math.hypot(delta.x,delta.y);
-    if (length < 1e-10) return;
-
-    const near = Math.min(1,.12/length);
-    path(
-      first.a,{ x:delta.x*near,y:delta.y*near },
-      link.color,1.5,related ? .72 : .22
+    reflectedPath(
+      link.pieces,link.color,link.width,Math.min(.9,link.alpha*gain)
     );
-
-    const rod = Math.min(1,.045/length);
-    path(
-      first.a,{ x:delta.x*rod,y:delta.y*rod },
-      link.color,2.4,related ? .95 : .32
-    );
+    reflectedPath(link.pieces,link.color,1.5,related ? .72 : .22,.12);
+    reflectedPath(link.pieces,link.color,2.4,related ? .95 : .32,.045);
   }
 
   function endpoint(link) {
-    copies(link.endpoint,4,(x,y) => {
-      ctx.fillStyle = C.paper;
-      ctx.strokeStyle = link.color;
-      ctx.lineWidth = .85;
-      ctx.beginPath();
-      ctx.arc(x,y,2.2,0,TAU);
-      ctx.fill();
-      ctx.stroke();
-    });
+    const [x,y] = xy(link.endpoint);
+    ctx.fillStyle = C.paper;
+    ctx.strokeStyle = link.color;
+    ctx.lineWidth = .85;
+    ctx.beginPath();
+    ctx.arc(x,y,2.2,0,TAU);
+    ctx.fill();
+    ctx.stroke();
   }
 
   function accent(link,e) {
-    const dx = shortDelta(e.p.x-link.p.x);
-    const dy = shortDelta(e.p.y-link.p.y);
-    const distance = Math.hypot(dx*Sx,dy*Sy);
+    const [x,y] = xy(e.p);
+    const [px,py] = xy(link.p);
+    const distance = Math.hypot(x-px,y-py);
+    const tangent = Math.atan2(-e.v.y*Sy,e.v.x*Sx);
     const selected = state.selection &&
       state.selection.type === "event" &&
       state.selection.id === e.id;
 
     const color = selected ? C.accent :
+      e.family === "annual" ? rhythms.season.color :
       e.family === "lunar" ? rhythms.lunar.color : rhythms.day.color;
     const weight = selected ? 2 : 1.15;
 
     if (distance < link.radius+9) {
       const angle = distance > .01
-        ? Math.atan2(-dy,dx)
-        : Math.atan2(-e.v.y,e.v.x);
+        ? Math.atan2(y-py,x-px)
+        : tangent;
       const radius = link.radius+4+e.kind*2;
 
-      copies(link.p,radius+2,(x,y) => {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = weight;
-        ctx.beginPath();
-        ctx.arc(x,y,radius,angle-.44,angle+.44);
-        ctx.stroke();
-        state.hits.push({
-          type:"event",id:e.id,name:e.name,
-          x:x+Math.cos(angle)*radius,
-          y:y+Math.sin(angle)*radius,r:6
-        });
+      ctx.strokeStyle = color;
+      ctx.lineWidth = weight;
+      ctx.beginPath();
+      ctx.arc(px,py,radius,angle-.44,angle+.44);
+      ctx.stroke();
+      state.hits.push({
+        type:"event",id:e.id,name:e.name,
+        x:px+Math.cos(angle)*radius,
+        y:py+Math.sin(angle)*radius,r:6
       });
       return;
     }
 
-    const angle = Math.atan2(-e.v.y,e.v.x);
-    const tx = Math.cos(angle), ty = Math.sin(angle);
+    const tx = Math.cos(tangent), ty = Math.sin(tangent);
     const nx = -ty, ny = tx;
     const count = [1,2,1,3][e.kind];
     const half = e.kind === 2 ? 5 : 3;
 
-    copies(e.p,11,(x,y) => {
-      for (let i=0; i<count; i++) {
-        const shift = (i-(count-1)/2)*3;
-        const cx = x+tx*shift, cy = y+ty*shift;
-        const a = [cx-nx*half,cy-ny*half];
-        const b = [cx+nx*half,cy+ny*half];
-        line(a,b,C.paper,3.6);
-        line(a,b,color,weight);
-      }
-      state.hits.push({
-        type:"event",id:e.id,name:e.name,x,y,r:9
-      });
+    for (let i=0; i<count; i++) {
+      const shift = (i-(count-1)/2)*3;
+      const cx = x+tx*shift, cy = y+ty*shift;
+      const a = [cx-nx*half,cy-ny*half];
+      const b = [cx+nx*half,cy+ny*half];
+      line(a,b,C.paper,3.6);
+      line(a,b,color,weight);
+    }
+    state.hits.push({
+      type:"event",id:e.id,name:e.name,x,y,r:9
     });
   }
 
@@ -1125,45 +1254,44 @@
     const left = rhythms[link.xKey].color;
     const right = rhythms[link.yKey].color;
 
-    copies(link.p,r+5,(x,y) => {
-      ctx.save();
+    const [x,y] = xy(link.p);
+    ctx.save();
 
-      ctx.fillStyle = C.paper;
+    ctx.fillStyle = C.paper;
+    ctx.beginPath();
+    ctx.arc(x,y,r+2,0,TAU);
+    ctx.fill();
+
+    ctx.globalAlpha = related ? 1 : .4;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x,y,r,0,TAU);
+    ctx.clip();
+
+    ctx.fillStyle = left;
+    ctx.fillRect(x-r,y-r,r,2*r);
+    ctx.fillStyle = right;
+    ctx.fillRect(x,y-r,r,2*r);
+
+    // The narrow seam keeps closely related colours legible.
+    line([x,y-r],[x,y+r],C.paper,.65);
+    ctx.restore();
+
+    if (selected) {
+      ctx.strokeStyle = C.ink;
+      ctx.lineWidth = .8;
       ctx.beginPath();
-      ctx.arc(x,y,r+2,0,TAU);
-      ctx.fill();
+      ctx.arc(x,y,r+3.7,0,TAU);
+      ctx.stroke();
+    }
 
-      ctx.globalAlpha = related ? 1 : .4;
+    ctx.restore();
 
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(x,y,r,0,TAU);
-      ctx.clip();
-
-      ctx.fillStyle = left;
-      ctx.fillRect(x-r,y-r,r,2*r);
-      ctx.fillStyle = right;
-      ctx.fillRect(x,y-r,r,2*r);
-
-      // The narrow seam keeps closely related colours legible.
-      line([x,y-r],[x,y+r],C.paper,.65);
-      ctx.restore();
-
-      if (selected) {
-        ctx.strokeStyle = C.ink;
-        ctx.lineWidth = .8;
-        ctx.beginPath();
-        ctx.arc(x,y,r+3.7,0,TAU);
-        ctx.stroke();
-      }
-
-      ctx.restore();
-
-      state.hits.push({
-        type:"pair",id:link.id,x,y,r:r+6,
-        name:`Horizontal: ${rhythms[link.xKey].name} · ` +
-             `Vertical: ${rhythms[link.yKey].name}`
-      });
+    state.hits.push({
+      type:"pair",id:link.id,x,y,r:r+6,
+      name:`Horizontal: ${rhythms[link.xKey].name} · ` +
+           `Vertical: ${rhythms[link.yKey].name}`
     });
   }
 
@@ -1226,29 +1354,24 @@
 
       if (state.data) {
         const now = motion.matches ? state.frozenAt : Date.now();
-        const links = evaluate(now);
+        const { links,rates } = evaluate(now);
 
         updateSelection();
         state.hits = [];
 
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(left,top,right-left,bottom-top);
-        ctx.clip();
-
         // Relationships are behind the clock trajectories.
         connections(links);
         links.forEach(link => drawPath(link,links));
-
-        ctx.restore();
 
         for (const link of links) {
           endpoint(link);
           link.marks.forEach(e => accent(link,e));
         }
 
-        // Current phase discs remain the highest layer.
         links.forEach(link => phaseDisc(link,links));
+        // Keep the tick legible if a bounce brings it close to the disc.
+        links.forEach(drawDyadic);
+        drawRuler(rates);
       }
     } catch (e) {
       running = false;
@@ -1266,6 +1389,9 @@
     frame = null;
     if (running && !document.hidden) frame = requestAnimationFrame(draw);
   }
+
+  rulerFrom.addEventListener("change",refresh);
+  rulerTo.addEventListener("change",refresh);
 
   function rebuild(lat,lon,source) {
     try {
