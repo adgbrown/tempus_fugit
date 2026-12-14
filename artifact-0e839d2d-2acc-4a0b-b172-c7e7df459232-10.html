@@ -1,0 +1,37 @@
+
+                        <!DOCTYPE html>
+                        <html lang="en">
+                        <head>
+                            <meta charset="UTF-8">
+                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+							<style>
+								body {
+									background-color: white; /* Ensure the iframe has a white background */
+								}
+
+								
+							</style>
+                        </head>
+                        <body>
+                            
+
+							<script>
+                            	const state = {
+  latitude: -33.8688,
+  longitude: 151.2093,
+  hasLocation: true,
+  locationSource: "Sydney default",
+
+  solarDepths: [0, 3, 6, 8],
+  solarDepthIndex: 1
+};
+
+state.locationSource = "live GPS";
+
+setStatus("GPS denied — horizon rhythm unavailable");
+
+setStatus("GPS unavailable — using Sydney default");
+							</script>
+                        </body>
+                        </html>
+                    
